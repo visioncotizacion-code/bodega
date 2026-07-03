@@ -1,0 +1,32 @@
+==========================================================================================
+  MA-05  VERIFICACIÓN PERNOS A325M – CORTANTE + APLASTAMIENTO + TRACCIÓN
+  NSR-10 F.2.10.3 | AISC 360 J3 | Deslizamiento Crítico Clase B (μ=0.50)
+==========================================================================================
+
+  ── Perno A325M 3/4" ──
+  Cortante DC 1 plano : φRn = 71.2 kN
+  Cortante DC 2 planos: φRn = 142.3 kN
+  Cortante directo    : φRn = 66.5 kN
+  Aplastamiento (t=9.5 mm A572 Lc=25 mm): φRn = 96.2 kN
+  Tracción pura       : φRn = 132.5 kN
+
+  ── Perno A325M 7/8" ──
+  Cortante DC 1 plano : φRn = 96.0 kN
+  Cortante DC 2 planos: φRn = 192.0 kN
+  Cortante directo    : φRn = 90.5 kN
+  Aplastamiento (t=9.5 mm A572 Lc=25 mm): φRn = 96.2 kN
+  Tracción pura       : φRn = 180.4 kN
+
+  ── Perno A325M 1" ──
+  Cortante DC 1 plano : φRn = 126.5 kN
+  Cortante DC 2 planos: φRn = 253.0 kN
+  Cortante directo    : φRn = 118.3 kN
+  Aplastamiento (t=9.5 mm A572 Lc=25 mm): φRn = 96.2 kN
+  Tracción pura       : φRn = 235.8 kN
+
+  INSTRUCCIONES APRIETE:
+  → Método: Giro de la Tuerca (Turn-of-Nut) o DTI
+  → Pretensión mínima Tb según AISC J3.1
+  → Superficies: limpieza SSPC-SP6 antes de torquear
+  → Inspector CWI valida torque final en 10% de los pernos
+==========================================================================================

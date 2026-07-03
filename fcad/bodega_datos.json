@@ -1,0 +1,21 @@
+{
+    "longitudes_pte_150x100": 344.0,
+    "longitudes_pte_80x80": 288.0,
+    "longitudes_pte_160x40": 138.0,
+    "longitudes_c200": 690.0,
+    "longitudes_ipe300": 95.0,
+    "longitudes_pte200x100": 120.0,
+    "area_cubierta_m2": 555.68,
+    "area_muros_m2": 282.5,
+    "conteo_pernos_a325": 160,
+    "conteo_pernos_anclaje": 40,
+    "volumen_concreto_zapatas": 30.24,
+    "volumen_concreto_pedestales": 3.00,
+    "volumen_concreto_vigasant": 11.04,
+    "volumen_concreto_columnetas": 5.20,
+    "volumen_concreto_dinteles": 1.20,
+    "volumen_concreto_contrapiso": 52.92,
+    "longitud_varilla_1_2": 380.0,
+    "longitud_varilla_5_8": 240.0,
+    "longitud_varilla_3_8": 480.0
+}

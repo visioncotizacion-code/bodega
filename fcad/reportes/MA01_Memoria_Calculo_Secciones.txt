@@ -1,0 +1,216 @@
+====================================================================================================
+  MA-01  MEMORIA DE CÁLCULO EXTENDIDA – PROPIEDADES DE SECCIONES
+  BOSQUEJO – NO ES DOCUMENTO OFICIAL. Requiere verificación de Ingeniero Estructural certificado.
+====================================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+  SECCIÓN: Col.Central/Perimetral – PTE Doble 200×100×5
+────────────────────────────────────────────────────────────────────────────────
+  seccion                   = PTE Doble 200×100×5.0 mm → 200×200 mm (tabique)
+  Ag_mm2                    = 5407.0
+  Ix_mm4                    = 28497895.0
+  Iy_mm4                    = 23135983.0
+  Sx_mm3                    = 284978.9
+  Sy_mm3                    = 231359.8
+  Zx_mm3                    = 350779.7
+  Zy_mm3                    = 485955.2
+  rx_mm                     = 72.6
+  ry_mm                     = 65.41
+  r_min_mm                  = 65.41
+  d_cent_mm                 = 50.0
+
+────────────────────────────────────────────────────────────────────────────────
+  SECCIÓN: Cuerda Cercha – PTE 80×40×3
+────────────────────────────────────────────────────────────────────────────────
+  H_mm                      = 80
+  B_mm                      = 40
+  t_nom_mm                  = 3.0
+  t_dis_mm                  = 2.79
+  A_mm2                     = 638.5
+  Ix_mm4                    = 524446.0
+  Iy_mm4                    = 173771.0
+  Sx_mm3                    = 13111.1
+  Sy_mm3                    = 8688.6
+  Zx_mm3                    = 16342.6
+  Zy_mm3                    = 9958.0
+  rx_mm                     = 28.66
+  ry_mm                     = 16.5
+  r_min                     = 16.5
+  J_mm4                     = 402530.0
+  Cw_mm6                    = 0.0
+  bt_cara_H                 = 25.67
+  bt_cara_B                 = 11.34
+  lambda_r                  = 35.28
+  compacto_H                = True
+  compacto_B                = True
+
+────────────────────────────────────────────────────────────────────────────────
+  SECCIÓN: Celosía – PTE 40×40×2.5
+────────────────────────────────────────────────────────────────────────────────
+  H_mm                      = 40
+  B_mm                      = 40
+  t_nom_mm                  = 2.5
+  t_dis_mm                  = 2.325
+  A_mm2                     = 350.4
+  Ix_mm4                    = 83204.0
+  Iy_mm4                    = 83204.0
+  Sx_mm3                    = 4160.2
+  Sy_mm3                    = 4160.2
+  Zx_mm3                    = 4956.5
+  Zy_mm3                    = 4956.5
+  rx_mm                     = 15.41
+  ry_mm                     = 15.41
+  r_min                     = 15.41
+  J_mm4                     = 124332.0
+  Cw_mm6                    = 0.0
+  bt_cara_H                 = 14.2
+  bt_cara_B                 = 14.2
+  lambda_r                  = 35.28
+  compacto_H                = True
+  compacto_B                = True
+
+────────────────────────────────────────────────────────────────────────────────
+  SECCIÓN: Puntal Long. – PTE 160×40×4
+────────────────────────────────────────────────────────────────────────────────
+  H_mm                      = 160
+  B_mm                      = 40
+  t_nom_mm                  = 4.0
+  t_dis_mm                  = 3.72
+  A_mm2                     = 1432.6
+  Ix_mm4                    = 4018922.0
+  Iy_mm4                    = 414487.0
+  Sx_mm3                    = 50236.5
+  Sy_mm3                    = 20724.3
+  Zx_mm3                    = 66545.1
+  Zy_mm3                    = 23565.7
+  rx_mm                     = 52.96
+  ry_mm                     = 17.01
+  r_min                     = 17.01
+  J_mm4                     = 1242076.0
+  Cw_mm6                    = 0.0
+  bt_cara_H                 = 40.01
+  bt_cara_B                 = 7.75
+  lambda_r                  = 35.28
+  compacto_H                = False
+  compacto_B                = True
+
+────────────────────────────────────────────────────────────────────────────────
+  SECCIÓN: Paral Persiana – PTE 150×50×3
+────────────────────────────────────────────────────────────────────────────────
+  H_mm                      = 150
+  B_mm                      = 50
+  t_nom_mm                  = 3.0
+  t_dis_mm                  = 2.79
+  A_mm2                     = 1084.9
+  Ix_mm4                    = 2912385.0
+  Iy_mm4                    = 507672.0
+  Sx_mm3                    = 38831.8
+  Sy_mm3                    = 20306.9
+  Zx_mm3                    = 49631.5
+  Zy_mm3                    = 22509.9
+  rx_mm                     = 51.81
+  ry_mm                     = 21.63
+  r_min                     = 21.63
+  J_mm4                     = 1386232.0
+  Cw_mm6                    = 0.0
+  bt_cara_H                 = 50.76
+  bt_cara_B                 = 14.92
+  lambda_r                  = 35.28
+  compacto_H                = False
+  compacto_B                = True
+
+════════════════════════════════════════════════════════════════════════════════
+  VERIFICACIÓN PANDEO FLEXIONAL – NSR-10 F.2.5 / AISC 360 E3
+════════════════════════════════════════════════════════════════════════════════
+
+  [Columna Perimetral – KL = 1.0×5000 mm]
+    KL_mm                = 5000
+    r_min_mm             = 65.41
+    KL/r                 = 76.44
+    Fe_MPa               = 337.8
+    Fcr_MPa              = 213.2
+    Pn_kN                = 1152.84
+    φPn_kN               = 1037.56
+    modo                 = Inelástico
+    KL/r_lim             = 118.68
+    Q_factor             = 1.0
+    OK_esbeltez          = True
+    ESBELTEZ           : ✅ OK
+
+  [Columna Central    – KL = 1.0×7750 mm]
+    KL_mm                = 7750
+    r_min_mm             = 65.41
+    KL/r                 = 118.48
+    Fe_MPa               = 140.6
+    Fcr_MPa              = 123.3
+    Pn_kN                = 666.88
+    φPn_kN               = 600.19
+    modo                 = Inelástico
+    KL/r_lim             = 118.68
+    Q_factor             = 1.0
+    OK_esbeltez          = True
+    ESBELTEZ           : ✅ OK
+
+  [Cuerda Cercha CS  – KL = 1.0×1500 mm]
+    KL_mm                = 1500
+    r_min_mm             = 16.5
+    KL/r                 = 90.91
+    Fe_MPa               = 238.8
+    Fcr_MPa              = 181.4
+    Pn_kN                = 115.81
+    φPn_kN               = 104.23
+    modo                 = Inelástico
+    KL/r_lim             = 118.68
+    Q_factor             = 1.0
+    OK_esbeltez          = True
+    ESBELTEZ           : ✅ OK
+
+  [Diagonal Celosía  – KL = 0.5×1200 mm]
+    KL_mm                = 600
+    r_min_mm             = 15.41
+    KL/r                 = 38.94
+    Fe_MPa               = 1302.1
+    Fcr_MPa              = 284.7
+    Pn_kN                = 99.75
+    φPn_kN               = 89.77
+    modo                 = Inelástico
+    KL/r_lim             = 118.68
+    Q_factor             = 1.0
+    OK_esbeltez          = True
+    ESBELTEZ           : ✅ OK
+
+  [Puntal Long.      – KL = 1.0×5750 mm]
+    KL_mm                = 5750
+    r_min_mm             = 17.01
+    KL/r                 = 338.04
+    Fe_MPa               = 17.3
+    Fcr_MPa              = 15.1
+    Pn_kN                = 21.7
+    φPn_kN               = 19.53
+    modo                 = Elástico
+    KL/r_lim             = 118.68
+    Q_factor             = 1.0
+    OK_esbeltez          = False
+    ESBELTEZ           : ❌ SUPERA 200
+
+════════════════════════════════════════════════════════════════════════════════
+  VERIFICACIÓN FLEXIÓN – CUERDA SUPERIOR (FLEXOCOMPRESIÓN)
+════════════════════════════════════════════════════════════════════════════════
+  Mp_kNm                    = 5.15
+  My_kNm                    = 4.13
+  φMn_kNm                   = 4.63
+  Lp_mm                     = 731.6
+  Lb_mm                     = 1500
+  estado_PLT                = ⚠ Verificar PLT (Lb=1500 > Lp=732 mm)
+
+════════════════════════════════════════════════════════════════════════════════
+  VERIFICACIÓN TRACCIÓN – CUERDA INFERIOR (TRACCIÓN PURA)
+════════════════════════════════════════════════════════════════════════════════
+  Ag_mm2                         = 638.5
+  Ae_mm2                         = 542.7
+  φPn_fluencia_kN                = 181.01
+  φPn_fractura_kN                = 173.81
+  φPn_diseno_kN                  = 173.81
+  governa                        = Fractura
+
+====================================================================================================

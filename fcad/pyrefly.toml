@@ -1,0 +1,16 @@
+# pyrefly.toml — Configuración de Pyrefly para el proyecto BIM FreeCAD
+# Suprime los falsos positivos de módulos internos de FreeCAD
+
+[tool.pyrefly]
+# Ruta a los stubs de tipo para módulos de FreeCAD
+search_path = ["typings"]
+
+# Ignorar errores de importación de módulos no instalados en el sistema
+# (FreeCAD, Part, Draft, TechDraw, etc. solo existen en el intérprete interno de FreeCAD)
+ignore_missing_imports = true
+
+# Versión de Python del proyecto
+python_version = "3.12"
+
+# Archivos a ignorar (archivos temporales de patches)
+exclude = ["_patch_*.py"]

@@ -1,0 +1,52 @@
+{
+    "acero_estructural_tubos_6m": {
+        "PTE_150x100x5": 44,
+        "PTE_80x80x4": 86,
+        "PTE_160x40x4": 16,
+        "C200_Correas": 72,
+        "IPE300_Perimetrales": 10,
+        "PTE_200x100x5_Doble": 11
+    },
+    "acero_estructural_rendimiento_6m": {
+        "PTE_150x100x5": 95.93148275503658,
+        "PTE_80x80x4": 97.47134443402554,
+        "PTE_160x40x4": 95.83333333333334,
+        "C200_Correas": 95.83333333333334,
+        "IPE300_Perimetrales": 79.16666666666666,
+        "PTE_200x100x5_Doble": 91.15151515151516
+    },
+    "acero_estructural_metros": {
+        "PTE_150x100x5": 253.2591144732966,
+        "PTE_80x80x4": 502.9521372795718,
+        "PTE_160x40x4": 92.0,
+        "C200_Correas": 414.0,
+        "IPE300_Perimetrales": 47.5,
+        "PTE_200x100x5_Doble": 60.16
+    },
+    "cubierta_tejas_rojas_6m": 100,
+    "mamposteria_bloques_n5": 5257,
+    "mortero_vol_total_m3": 8.47875,
+    "mortero_arena_m3": 6.3590625,
+    "mortero_cemento_sacos_50kg": 65,
+    "refuerzo_varillas_6m": {
+        "Varilla_1_2": 166,
+        "Varilla_5_8": 152,
+        "Varilla_3_8": 409
+    },
+    "refuerzo_varillas_metros": {
+        "Varilla_1_2": 783.1499999999999,
+        "Varilla_5_8": 868.2,
+        "Varilla_3_8": 2437.44
+    },
+    "concreto_volumen_total_m3": 112.56899999999999,
+    "concreto_volumen_zapatas": 30.239999999999995,
+    "concreto_volumen_pedestales": 3.080000000000001,
+    "concreto_volumen_vigasant": 20.766,
+    "concreto_volumen_columnetas": 3.940000000000001,
+    "concreto_volumen_dinteles": 1.62,
+    "concreto_volumen_contrapiso": 52.923,
+    "conteo_pernos_a325": 20,
+    "conteo_pernos_anclaje": 70,
+    "area_muros_m2": 339.15,
+    "area_cubierta_m2": 567.64
+}

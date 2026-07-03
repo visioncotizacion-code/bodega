@@ -1,0 +1,944 @@
+# -*- coding: utf-8 -*-
+"""
+Autor: Ing. Angel Torres
+Proyecto: Bodega Industrial - Sistema BIM Paramétrico LOD 500
+Módulo: BODEGA_SHED_LOD500_v2.FCMacro
+
+AVISO LEGAL: Este documento presenta un bosquejo paramétrico generado
+por software y NO constituye un documento oficial. Requiere revisión,
+firma y verificación de un ingeniero estructural matriculado antes de
+cualquier uso constructivo.
+"""
+
+import os
+import math
+import sys
+import json
+import FreeCAD as App
+import Part
+import Draft
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 1. PARÁMETROS GLOBALES DEL PROYECTO (Regla anti-NameError)
+# ─────────────────────────────────────────────────────────────────────────────
+class P:
+    # Planta (m)
+    luz_x_m = 23.01
+    largo_y_m = 23.00
+    num_ejes = 5
+    
+    # Ejes longitudinales y transversales (en mm para FreeCAD)
+    EJE_A_X = 0.0
+    EJE_B_X = 11505.0
+    EJE_C_X = 23010.0
+    
+    # Alturas (mm)
+    Z_BASE = 0.0
+    Z_ALERO = 4750.0          # Altura de alero (Ejes A y C)
+    Z_VALLE = 6016.0          # Valle de la cercha en Eje B (4.75 + 12.66 * 10%)
+    Z_CRESTA = 8986.0         # Cresta de la cercha / monitor en Eje B
+    
+    # Perfilería estructural (mm)
+    col_perim_d = 300.0   # IPE-300
+    col_perim_bf = 150.0
+    col_perim_tf = 10.7
+    col_perim_tw = 7.1
+    
+    col_central_w = 200.0 # PTE Doble 200x100x5
+    col_central_d = 200.0
+    col_central_t = 5.0
+    
+    # Rebar (m)
+    rebar_zap_diam = 0.0127 # 1/2" (No. 4)
+    rebar_ped_diam = 0.01588 # 5/8" (No. 5)
+    rebar_est_diam = 0.00952 # 3/8" (No. 3)
+    rebar_vig_diam = 0.01588 # 5/8" (No. 5)
+    rebar_col_diam = 0.00952 # 3/8" (No. 3) for columnetas
+    rebar_col_est = 0.00635 # 1/4" (No. 2)
+    
+    # Mampostería (m)
+    muro_espesor_m = 0.12   # Bloque N5
+    muro_alto_m = 4.75
+    columneta_dim_m = 0.20  # 20x20 cm
+    dintel_dim_m = 0.20     # 20x20 cm
+    puerta_peatonal_w = 1.0
+    puerta_peatonal_h = 2.1
+    porton_w = 4.5
+    porton_h = 4.0
+    
+    # Cimentación (m)
+    df_desplante_m = -1.2
+    zapata_perim_w = 1.8
+    zapata_perim_h = 0.4
+    zapata_central_w = 2.4
+    zapata_central_h = 0.6
+    pedestal_perim_w = 0.5
+    pedestal_central_w = 0.6
+
+M = 1000.0  # Factor metros -> mm
+
+# Inicialización de documento
+DOC_NAME = "Bodega_Shed_LOD500_v2"
+try:
+    App.closeDocument(DOC_NAME)
+except Exception:
+    pass
+
+doc = App.newDocument(DOC_NAME)
+doc.Label = "Bodega Industrial Shed 23x23 LOD500"
+
+# Paleta de colores LOD 500
+COLOR = {
+    "conc_3000"  : (0.82, 0.82, 0.82),
+    "conc_2500"  : (0.75, 0.75, 0.72),
+    "mamposteria": (0.68, 0.38, 0.28), # Bloque arcilla N5
+    "acero_long" : (0.55, 0.15, 0.15), # Rebar principal
+    "acero_fleje": (0.18, 0.35, 0.65), # Estribos
+    "acero_struct": (0.18, 0.18, 0.22), # Perfilería estructural
+    "placas_acero": (0.38, 0.40, 0.42), # Placas base
+    "pernos"     : (0.80, 0.72, 0.25), # Pernos
+    "dintel"     : (0.78, 0.78, 0.78),
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 2. REGLA ANTI-BUG DE COLOR & ACUMULADOR DE MÉTRICAS
+# ─────────────────────────────────────────────────────────────────────────────
+def aplicar_estilo(obj, color_key):
+    try:
+        if hasattr(obj, "ViewObject") and obj.ViewObject is not None:
+            obj.ViewObject.ShapeColor = COLOR[color_key]
+            obj.ViewObject.LineColor = (0.1, 0.1, 0.1)
+            obj.ViewObject.LineWidth = 1.0
+    except Exception:
+        pass
+
+# Acumulador de longitudes y volúmenes para despiece exacto
+METRICAS = {
+    "longitudes_pte_150x100": [],
+    "longitudes_pte_80x80": [],
+    "longitudes_pte_160x40": [],
+    "longitudes_c200": [],
+    "longitudes_ipe300": [],
+    "longitudes_pte200x100": [],
+    "longitud_varilla_1_2": [],
+    "longitud_varilla_5_8": [],
+    "longitud_varilla_3_8": [],
+    "conteo_pernos_a325": 0,
+    "conteo_pernos_anclaje": 0,
+    "volumen_concreto_zapatas": 0.0,
+    "volumen_concreto_pedestales": 0.0,
+    "volumen_concreto_vigasant": 0.0,
+    "volumen_concreto_columnetas": 0.0,
+    "volumen_concreto_dinteles": 0.0,
+    "volumen_concreto_contrapiso": 0.0,
+    "area_muros_m2": 0.0,
+    "area_cubierta_m2": 0.0
+}
+
+def V(x, y=0.0, z=0.0):
+    """Vector con coordenadas en metros -> se convierte a mm para FreeCAD"""
+    return App.Vector(x * M, y * M, z * M)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 3. HELPERS DE MODELADO FÍSICO
+# ─────────────────────────────────────────────────────────────────────────────
+def crear_barra_acero(p1, p2, diam_m, color_k, grp, nombre):
+    v = (p2 - p1)
+    L = v.Length
+    if L < 0.1: return
+    cil = Part.makeCylinder(diam_m * M / 2.0, L)
+    rot = App.Rotation(App.Vector(0, 0, 1), v.normalize())
+    cil.Placement = App.Placement(p1, rot)
+    obj = doc.addObject("Part::Feature", nombre)
+    obj.Shape = cil
+    aplicar_estilo(obj, color_k)
+    grp.addObject(obj)
+    
+    # Acumular longitud de varilla
+    L_m = L / M
+    if abs(diam_m - 0.0127) < 0.001:
+        METRICAS["longitud_varilla_1_2"].append(L_m)
+    elif abs(diam_m - 0.01588) < 0.001:
+        METRICAS["longitud_varilla_5_8"].append(L_m)
+    elif abs(diam_m - 0.00952) < 0.001:
+        METRICAS["longitud_varilla_3_8"].append(L_m)
+
+def crear_estribo_rect(cx_m, cy_m, z_m, bx_m, by_m, diam_m, grp, nombre):
+    """Dibuja estribo rectangular cerrado convirtiendo metros a mm"""
+    cx, cy, z = cx_m * M, cy_m * M, z_m * M
+    bx, by = bx_m * M, by_m * M
+    x_min, x_max = cx - bx/2.0, cx + bx/2.0
+    y_min, y_max = cy - by/2.0, cy + by/2.0
+    pts = [
+        App.Vector(x_min, y_min, z), App.Vector(x_max, y_min, z),
+        App.Vector(x_max, y_max, z), App.Vector(x_min, y_max, z),
+        App.Vector(x_min, y_min, z)
+    ]
+    partes = []
+    for idx in range(len(pts) - 1):
+        v = (pts[idx+1] - pts[idx])
+        L = v.Length
+        if L > 0.1:
+            cil = Part.makeCylinder(diam_m * M / 2.0, L)
+            rot = App.Rotation(App.Vector(0, 0, 1), v.normalize())
+            cil.Placement = App.Placement(pts[idx], rot)
+            partes.append(cil)
+            
+            # Acumular longitud
+            L_m = L / M
+            if abs(diam_m - 0.00952) < 0.001:
+                METRICAS["longitud_varilla_3_8"].append(L_m)
+            elif abs(diam_m - 0.00635) < 0.001:
+                # Si es No. 2, lo agrupamos con No. 3 para simplificar
+                METRICAS["longitud_varilla_3_8"].append(L_m)
+                
+    obj = doc.addObject("Part::Feature", nombre)
+    obj.Shape = Part.makeCompound(partes)
+    aplicar_estilo(obj, "acero_fleje")
+    grp.addObject(obj)
+
+def crear_perfil_pte(p_ini, p_fin, H_mm, B_mm, t_mm, nombre, grp, label_pte="pte_150x100"):
+    dv = (p_fin - p_ini)
+    L = dv.Length
+    if L < 1.0: return
+    outer = Part.makeBox(L, B_mm, H_mm)
+    outer.translate(App.Vector(0, -B_mm/2.0, -H_mm/2.0))
+    inner = Part.makeBox(L + 10.0, B_mm - 2*t_mm, H_mm - 2*t_mm)
+    inner.translate(App.Vector(-5.0, -B_mm/2.0 + t_mm, -H_mm/2.0 + t_mm))
+    tubo = outer.cut(inner)
+    rot = App.Rotation(App.Vector(1, 0, 0), dv.normalize())
+    tubo.Placement = App.Placement(p_ini, rot)
+    obj = doc.addObject("Part::Feature", nombre)
+    obj.Shape = tubo
+    aplicar_estilo(obj, "acero_struct")
+    grp.addObject(obj)
+    
+    # Acumular longitud
+    L_m = L / M
+    if label_pte == "pte_150x100":
+        METRICAS["longitudes_pte_150x100"].append(L_m)
+    elif label_pte == "pte_80x80":
+        METRICAS["longitudes_pte_80x80"].append(L_m)
+    elif label_pte == "pte_160x40":
+        METRICAS["longitudes_pte_160x40"].append(L_m)
+    elif label_pte == "c200":
+        METRICAS["longitudes_c200"].append(L_m)
+
+def crear_columna_doble_pte(x_m, y_m, z0_m, z1_m, nombre, grp):
+    """Crea una columna central de doble tubo PTE 200x100x5 con soldadura central"""
+    x, y, z0, z1 = x_m * M, y_m * M, z0_m * M, z1_m * M
+    h = z1 - z0
+    w, d, t = P.col_central_w, P.col_central_d, P.col_central_t
+    outer1 = Part.makeBox(w/2.0, d, h, App.Vector(x - w/2.0, y - d/2.0, z0))
+    inner1 = Part.makeBox(w/2.0 - t, d - 2*t, h + 10.0, App.Vector(x - w/2.0 + t, y - d/2.0 + t, z0 - 5.0))
+    tubo1 = outer1.cut(inner1)
+    
+    outer2 = Part.makeBox(w/2.0, d, h, App.Vector(x, y - d/2.0, z0))
+    inner2 = Part.makeBox(w/2.0 - t, d - 2*t, h + 10.0, App.Vector(x + t, y - d/2.0 + t, z0 - 5.0))
+    tubo2 = outer2.cut(inner2)
+    
+    comp = Part.makeCompound([tubo1, tubo2])
+    obj = doc.addObject("Part::Feature", nombre)
+    obj.Shape = comp
+    aplicar_estilo(obj, "acero_struct")
+    grp.addObject(obj)
+    
+    # Acumular
+    METRICAS["longitudes_pte200x100"].append(h / M * 2.0) # Son dos tubos individuales de 200x100
+
+def crear_columna_perimetral_h(x_m, y_m, z0_m, z1_m, nombre, grp):
+    """Crea columna perimetral de acero en perfil H (IPE-300)"""
+    x, y, z0, z1 = x_m * M, y_m * M, z0_m * M, z1_m * M
+    h = z1 - z0
+    d, bf, tf, tw = P.col_perim_d, P.col_perim_bf, P.col_perim_tf, P.col_perim_tw
+    # Alas
+    ala1 = Part.makeBox(tf, bf, h, App.Vector(x - d/2.0, y - bf/2.0, z0))
+    ala2 = Part.makeBox(tf, bf, h, App.Vector(x + d/2.0 - tf, y - bf/2.0, z0))
+    # Alma
+    alma = Part.makeBox(d - 2*tf, tw, h, App.Vector(x - d/2.0 + tf, y - tw/2.0, z0))
+    solido = Part.makeCompound([ala1, ala2, alma])
+    obj = doc.addObject("Part::Feature", nombre)
+    obj.Shape = solido
+    aplicar_estilo(obj, "acero_struct")
+    grp.addObject(obj)
+    
+    # Acumular
+    METRICAS["longitudes_ipe300"].append(h / M)
+
+# Grupos jerárquicos BIM
+grp_cim = doc.addObject("App::DocumentObjectGroup", "01_Cimentacion")
+grp_rebar = doc.addObject("App::DocumentObjectGroup", "01b_Refuerzo_Cimentacion")
+grp_col = doc.addObject("App::DocumentObjectGroup", "02_Columnas")
+grp_cerchas = doc.addObject("App::DocumentObjectGroup", "03_Cerchas_Metalicas")
+grp_vigas_amarre = doc.addObject("App::DocumentObjectGroup", "04_Vigas_Amarre_Metalicas")
+grp_correas = doc.addObject("App::DocumentObjectGroup", "05_Correas_Cubierta")
+grp_arriostra = doc.addObject("App::DocumentObjectGroup", "06_Arriostramientos")
+grp_muros = doc.addObject("App::DocumentObjectGroup", "07_Muros_Mamposteria")
+grp_columnetas = doc.addObject("App::DocumentObjectGroup", "07b_Columnetas_Dinteles")
+grp_placas = doc.addObject("App::DocumentObjectGroup", "08_Placas_y_Pernos")
+grp_fem = doc.addObject("App::DocumentObjectGroup", "09_Analisis_FEM")
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 4. MODELADO DE CIMENTACIÓN CON REFUERZO COMPLETO (LOD 500)
+# ─────────────────────────────────────────────────────────────────────────────
+grid_x = [0.0, P.luz_x_m / 2.0, P.luz_x_m]
+grid_y = [0.0, 5.75, 11.50, 17.25, 23.00]
+
+def construir_cimentacion():
+    cnt = 1
+    for y in grid_y:
+        for x in grid_x:
+            is_central = (abs(x - 11.5) < 0.1)
+            z_desplante = P.df_desplante_m
+            
+            # ── 1. Zapata Concreto ──
+            if is_central:
+                dx, dy, dz = P.zapata_central_w, P.zapata_central_w, P.zapata_central_h
+                zap_name = f"Zapata_Central_B_{cnt}"
+            else:
+                dx, dy, dz = P.zapata_perim_w, P.zapata_perim_w, P.zapata_perim_h
+                zap_name = f"Zapata_Perim_AC_{cnt}"
+                
+            zap_box = Part.makeBox(dx * M, dy * M, dz * M, App.Vector((x - dx/2.0)*M, (y - dy/2.0)*M, z_desplante*M))
+            obj_zap = doc.addObject("Part::Feature", zap_name)
+            obj_zap.Shape = zap_box
+            aplicar_estilo(obj_zap, "conc_3000")
+            grp_cim.addObject(obj_zap)
+            METRICAS["volumen_concreto_zapatas"] += dx * dy * dz
+            
+            # ── 2. Parrilla de Acero de la Zapata (No. 4 @ 150 mm) ──
+            n_bars = int(dx / 0.15)
+            z_rebar = z_desplante + 0.075 # recubrimiento 7.5 cm
+            
+            # Barras X
+            for i in range(n_bars + 1):
+                y_bar = (y - dy/2.0) + i * 0.15
+                if y_bar > (y + dy/2.0): continue
+                crear_barra_acero(
+                    V(x - dx/2.0 + 0.075, y_bar, z_rebar),
+                    V(x + dx/2.0 - 0.075, y_bar, z_rebar),
+                    P.rebar_zap_diam, "acero_long", grp_rebar, f"Zap_{cnt}_PX_{i}"
+                )
+            # Barras Y
+            for i in range(n_bars + 1):
+                x_bar = (x - dx/2.0) + i * 0.15
+                if x_bar > (x + dx/2.0): continue
+                crear_barra_acero(
+                    V(x_bar, y - dy/2.0 + 0.075, z_rebar + 0.015),
+                    V(x_bar, y + dy/2.0 - 0.075, z_rebar + 0.015),
+                    P.rebar_zap_diam, "acero_long", grp_rebar, f"Zap_{cnt}_PY_{i}"
+                )
+                
+            # ── 3. Pedestal Concreto ──
+            pw = P.pedestal_central_w if is_central else P.pedestal_perim_w
+            p_name = f"Pedestal_Central_{cnt}" if is_central else f"Pedestal_Perim_{cnt}"
+            h_ped = 0.0 - (z_desplante + dz)
+            
+            ped_box = Part.makeBox(pw * M, pw * M, h_ped * M, App.Vector((x - pw/2.0)*M, (y - pw/2.0)*M, (z_desplante + dz)*M))
+            obj_ped = doc.addObject("Part::Feature", p_name)
+            obj_ped.Shape = ped_box
+            aplicar_estilo(obj_ped, "conc_3000")
+            grp_cim.addObject(obj_ped)
+            METRICAS["volumen_concreto_pedestales"] += pw * pw * h_ped
+            
+            # ── 4. Refuerzo del Pedestal (8 varillas No. 5 + estribos No. 3 @ 150) ──
+            off = pw/2.0 - 0.06
+            v_positions = [
+                (x - off, y - off), (x + off, y - off), (x + off, y + off), (x - off, y + off),
+                (x, y - off), (x, y + off), (x - off, y), (x + off, y)
+            ]
+            for v_idx, (vx, vy) in enumerate(v_positions):
+                crear_barra_acero(
+                    V(vx, vy, z_desplante + 0.10),
+                    V(vx, vy, 0.0),
+                    P.rebar_ped_diam, "acero_long", grp_rebar, f"Ped_{cnt}_V_{v_idx}"
+                )
+            # Estribos
+            n_estribos = int(h_ped / 0.15)
+            for e_idx in range(n_estribos + 1):
+                ze = (z_desplante + dz) + e_idx * 0.15
+                crear_estribo_rect(x, y, ze, pw - 0.08, pw - 0.08, P.rebar_est_diam, grp_rebar, f"Ped_{cnt}_E_{e_idx}")
+            
+            cnt += 1
+
+    # ── 5. Vigas de Amarre en Concreto (30x40 cm) entre Pedestales con Refuerzo ──
+    # Vigas Longitudinales Y (Eje A, B, C)
+    for x in grid_x:
+        for idx in range(len(grid_y) - 1):
+            y_ini, y_fin = grid_y[idx], grid_y[idx+1]
+            box_len = y_fin - y_ini - 0.5
+            v_box = Part.makeBox(300.0, box_len * M, 400.0, App.Vector((x - 0.15)*M, (y_ini + 0.25)*M, -400.0))
+            obj_v = doc.addObject("Part::Feature", f"Viga_Amarre_Y_X{x:.1f}_{idx}")
+            obj_v.Shape = v_box
+            aplicar_estilo(obj_v, "conc_2500")
+            grp_cim.addObject(obj_v)
+            METRICAS["volumen_concreto_vigasant"] += 0.30 * 0.40 * box_len
+            
+            # Acero longitudinal viga: 4 varillas No. 5
+            for v_idx, (vx, vz) in enumerate([(x - 0.1, -100.0), (x + 0.1, -100.0), (x - 0.1, -300.0), (x + 0.1, -300.0)]):
+                crear_barra_acero(
+                    V(vx, y_ini, vz / M),
+                    V(vx, y_fin, vz / M),
+                    P.rebar_vig_diam, "acero_long", grp_rebar, f"Viga_Amarre_Y_X{x:.1f}_{idx}_L_{v_idx}"
+                )
+            # Estribos No. 3 @ 150 mm
+            n_est = int(box_len / 0.15)
+            for e_idx in range(n_est + 1):
+                y_pos = y_ini + 0.25 + e_idx * 0.15
+                crear_estribo_rect(x, y_pos, -0.20, 0.22, 0.32, P.rebar_est_diam, grp_rebar, f"Viga_Amarre_Y_X{x:.1f}_{idx}_E_{e_idx}")
+                
+    # Vigas Transversales X (Ejes 1 a 5)
+    for y in grid_y:
+        for idx in range(len(grid_x) - 1):
+            x_ini, x_fin = grid_x[idx], grid_x[idx+1]
+            box_len = x_fin - x_ini - 0.5
+            v_box = Part.makeBox(box_len * M, 300.0, 400.0, App.Vector((x_ini + 0.25)*M, (y - 0.15)*M, -400.0))
+            obj_v = doc.addObject("Part::Feature", f"Viga_Amarre_X_Y{y:.1f}_{idx}")
+            obj_v.Shape = v_box
+            aplicar_estilo(obj_v, "conc_2500")
+            grp_cim.addObject(obj_v)
+            METRICAS["volumen_concreto_vigasant"] += 0.30 * 0.40 * box_len
+            
+            # Acero longitudinal viga X: 4 varillas No. 5
+            for v_idx, (vy, vz) in enumerate([(y - 0.1, -100.0), (y + 0.1, -100.0), (y - 0.1, -300.0), (y + 0.1, -300.0)]):
+                crear_barra_acero(
+                    V(x_ini, vy, vz / M),
+                    V(x_fin, vy, vz / M),
+                    P.rebar_vig_diam, "acero_long", grp_rebar, f"Viga_Amarre_X_Y{y:.1f}_{idx}_L_{v_idx}"
+                )
+            # Estribos No. 3 @ 150 mm
+            n_est = int(box_len / 0.15)
+            for e_idx in range(n_est + 1):
+                x_pos = x_ini + 0.25 + e_idx * 0.15
+                crear_estribo_rect(x_pos, y, -0.20, 0.32, 0.22, P.rebar_est_diam, grp_rebar, f"Viga_Amarre_X_Y{y:.1f}_{idx}_E_{e_idx}")
+
+    # ── 6. Contrapiso de Concreto (10 cm espesor) ──
+    slab_box = Part.makeBox(P.luz_x_m * M, P.largo_y_m * M, 100.0, App.Vector(0.0, 0.0, -100.0))
+    obj_slab = doc.addObject("Part::Feature", "Contrapiso_Concreto")
+    obj_slab.Shape = slab_box
+    aplicar_estilo(obj_slab, "conc_2500")
+    grp_cim.addObject(obj_slab)
+    METRICAS["volumen_concreto_contrapiso"] = P.luz_x_m * P.largo_y_m * 0.10
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 5. MODELADO DE COLUMNAS DE ACERO (LOD 500)
+# ─────────────────────────────────────────────────────────────────────────────
+def construir_columnas():
+    # Eje A y C (Perímetro): columnas IPE-300 de 4.75 m de altura
+    for i, y in enumerate(grid_y, 1):
+        crear_columna_perimetral_h(P.EJE_A_X / M, y, 0.0, P.Z_ALERO / M, f"Columna_A{i}", grp_col)
+        crear_columna_perimetral_h(P.EJE_C_X / M, y, 0.0, P.Z_ALERO / M, f"Columna_C{i}", grp_col)
+        
+    # Eje B (Central): columnas compuestas dobles PTE de 7.75 m de altura (hasta valle)
+    for i, y in enumerate(grid_y, 1):
+        # Columna central doble PTE
+        crear_columna_doble_pte(P.EJE_B_X / M, y, 0.0, P.Z_VALLE / M, f"Columna_B{i}_Doble", grp_col)
+        
+        # Placa base central (400x400x25 mm)
+        placa = Part.makeBox(400.0, 400.0, 25.0, App.Vector(P.EJE_B_X - 200, y*M - 200, -25.0))
+        obj_placa = doc.addObject("Part::Feature", f"PlacaBase_B{i}")
+        obj_placa.Shape = placa
+        aplicar_estilo(obj_placa, "placas_acero")
+        grp_placas.addObject(obj_placa)
+        
+        # Pernos de anclaje (6 pernos ASTM F1554 1" x 600 mm)
+        off_x, off_y = 150.0, 150.0
+        p_positions = [
+            (P.EJE_B_X - off_x, y*M - off_y), (P.EJE_B_X + off_x, y*M - off_y),
+            (P.EJE_B_X + off_x, y*M + off_y), (P.EJE_B_X - off_x, y*M + off_y),
+            (P.EJE_B_X, y*M - off_y), (P.EJE_B_X, y*M + off_y)
+        ]
+        for p_idx, (px, py) in enumerate(p_positions):
+            anclaje = Part.makeCylinder(12.7, 600.0, App.Vector(px, py, -625.0), App.Vector(0, 0, 1))
+            obj_anc = doc.addObject("Part::Feature", f"PernoAnclaje_B{i}_{p_idx}")
+            obj_anc.Shape = anclaje
+            aplicar_estilo(obj_anc, "pernos")
+            grp_placas.addObject(obj_anc)
+            METRICAS["conteo_pernos_anclaje"] += 1
+
+    # Placas base perimetrales (10 unidades)
+    for y in grid_y:
+        for x in [P.EJE_A_X, P.EJE_C_X]:
+            pb = Part.makeBox(300.0, 300.0, 20.0, App.Vector(x - 150, y*M - 150, -20.0))
+            obj_pb = doc.addObject("Part::Feature", f"PlacaBase_Perim_{x:.1f}_{y:.1f}")
+            obj_pb.Shape = pb
+            aplicar_estilo(obj_pb, "placas_acero")
+            grp_placas.addObject(obj_pb)
+            
+            # 4 pernos F1554 por placa
+            for b in range(4):
+                bx = x + (-1)**b * 100.0
+                by = y * M + (-1)**(b//2) * 100.0
+                anc = Part.makeCylinder(12.7, 600.0, App.Vector(bx, by, -620.0), App.Vector(0, 0, 1))
+                obj_anc = doc.addObject("Part::Feature", f"PernoAnclaje_Perim_{x:.1f}_{y:.1f}_{b}")
+                obj_anc.Shape = anc
+                aplicar_estilo(obj_anc, "pernos")
+                grp_placas.addObject(obj_anc)
+                METRICAS["conteo_pernos_anclaje"] += 1
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 6. MODELADO DE CERCHAS TIPO SHED (CON MONITOR DE 2.97 M)
+# ─────────────────────────────────────────────────────────────────────────────
+def construir_cerchas():
+    # Estructura del monitor y las dos medias-cerchas asimétricas
+    # Tramo Oeste (Izquierdo): X = 0 a 11.50 m, Z = 4.75 a 11.07 m
+    # Tramo Este (Derecho): X = 11.50 a 23.00 m, Z = 8.10 a 5.33 m
+    for c_idx, y in enumerate(grid_y, 1):
+        # ── Cercha Izquierda (Oeste) ──
+        # Cuerda superior (PTE 150x100x5 mm)
+        p_ini_sup = App.Vector(0.0, y * M, 5.33 * M)
+        p_fin_sup = App.Vector(11.50 * M, y * M, 11.07 * M)
+        crear_perfil_pte(p_ini_sup, p_fin_sup, 150.0, 100.0, 5.0, f"Cercha_O_{c_idx}_CuerdaSup", grp_cerchas)
+        
+        # Cuerda inferior (horizontal, Z = 4.75 m)
+        p_ini_inf = App.Vector(0.0, y * M, 4.75 * M)
+        p_fin_inf = App.Vector(11.50 * M, y * M, 4.75 * M)
+        crear_perfil_pte(p_ini_inf, p_fin_inf, 150.0, 100.0, 5.0, f"Cercha_O_{c_idx}_CuerdaInf", grp_cerchas)
+        
+        # Celosía Pratt (montantes y diagonales)
+        n_paneles = 8
+        dx_p = 11.50 / n_paneles
+        for p in range(n_paneles + 1):
+            xp = p * dx_p
+            # Montante vertical (PTE 80x80x4)
+            z_top = 5.33 + (11.07 - 5.33) * (xp / 11.50)
+            crear_perfil_pte(App.Vector(xp * M, y * M, 4.75 * M), App.Vector(xp * M, y * M, z_top * M), 80.0, 80.0, 4.0, f"Cercha_O_{c_idx}_Montante_{p}", grp_cerchas, "pte_80x80")
+            
+            # Diagonal
+            if p < n_paneles:
+                z_top_next = 5.33 + (11.07 - 5.33) * ((xp + dx_p) / 11.50)
+                crear_perfil_pte(App.Vector(xp * M, y * M, 4.75 * M), App.Vector((xp + dx_p) * M, y * M, z_top_next * M), 80.0, 80.0, 4.0, f"Cercha_O_{c_idx}_Diag_{p}", grp_cerchas, "pte_80x80")
+
+        # ── Cercha Derecha (Este) ──
+        # Cuerda superior (PTE 150x100x5 mm)
+        p_ini_sup_e = App.Vector(11.50 * M, y * M, 8.10 * M)
+        p_fin_sup_e = App.Vector(23.00 * M, y * M, 5.33 * M)
+        crear_perfil_pte(p_ini_sup_e, p_fin_sup_e, 150.0, 100.0, 5.0, f"Cercha_E_{c_idx}_CuerdaSup", grp_cerchas)
+        
+        # Cuerda inferior (horizontal, Z = 4.75 m)
+        p_ini_inf_e = App.Vector(11.50 * M, y * M, 4.75 * M)
+        p_fin_inf_e = App.Vector(23.00 * M, y * M, 4.75 * M)
+        crear_perfil_pte(p_ini_inf_e, p_fin_inf_e, 150.0, 100.0, 5.0, f"Cercha_E_{c_idx}_CuerdaInf", grp_cerchas)
+        
+        for p in range(n_paneles + 1):
+            xp = 11.50 + p * dx_p
+            z_top = 8.10 - (8.10 - 5.33) * ((xp - 11.50) / 11.50)
+            crear_perfil_pte(App.Vector(xp * M, y * M, 4.75 * M), App.Vector(xp * M, y * M, z_top * M), 80.0, 80.0, 4.0, f"Cercha_E_{c_idx}_Montante_{p}", grp_cerchas, "pte_80x80")
+            if p < n_paneles:
+                z_top_next = 8.10 - (8.10 - 5.33) * ((xp + dx_p - 11.50) / 11.50)
+                crear_perfil_pte(App.Vector(xp * M, y * M, 4.75 * M), App.Vector((xp + dx_p) * M, y * M, z_top_next * M), 80.0, 80.0, 4.0, f"Cercha_E_{c_idx}_Diag_{p}", grp_cerchas, "pte_80x80")
+
+        # ── Monitor Central (Claristorio/Ventilación de 2.97 m) ──
+        crear_perfil_pte(App.Vector(11.50 * M, y * M, 8.10 * M), App.Vector(11.50 * M, y * M, 11.07 * M), 150.0, 100.0, 5.0, f"Monitor_{c_idx}_PosteVert", grp_cerchas)
+
+        # Gussets / Cartelas de Nudo (ASTM A572 Gr. 50, 12 mm de espesor)
+        cartela = Part.makeBox(300.0, 12.0, 300.0, App.Vector(11.50 * M - 150, y*M - 6, 4.75*M))
+        obj_cart = doc.addObject("Part::Feature", f"Gusset_Central_B_{c_idx}")
+        obj_cart.Shape = cartela
+        aplicar_estilo(obj_cart, "placas_acero")
+        grp_cerchas.addObject(obj_cart)
+        
+        # Detalle de tornillos A325M (4 por cartela)
+        for b in range(4):
+            bx = 11.50 * M + (-1)**b * 80.0
+            bz = 4.75 * M + (-1)**(b//2) * 80.0
+            perno = Part.makeCylinder(9.5, 60.0, App.Vector(bx, y*M - 30.0, bz), App.Vector(0, 1, 0))
+            obj_p = doc.addObject("Part::Feature", f"Perno_A325_{c_idx}_{b}")
+            obj_p.Shape = perno
+            aplicar_estilo(obj_p, "pernos")
+            grp_cerchas.addObject(obj_p)
+            METRICAS["conteo_pernos_a325"] += 1
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 7. MODELADO DE CONEXIONES Y VIGAS DE AMARRE METÁLICAS
+# ─────────────────────────────────────────────────────────────────────────────
+def construir_vigas_metalicas():
+    # Vigas metálicas longitudinales (PTE 160x40x4 mm) inter-cercha que amarran la estructura
+    for idx in range(len(grid_y) - 1):
+        y_ini, y_fin = grid_y[idx], grid_y[idx+1]
+        
+        # Amarre Eje A (Alero bajo, Z = 4.75 m)
+        crear_perfil_pte(App.Vector(P.EJE_A_X, y_ini * M, 4.75 * M), App.Vector(P.EJE_A_X, y_fin * M, 4.75 * M), 160.0, 40.0, 4.0, f"Viga_Amarre_A_{idx}", grp_vigas_amarre, "pte_160x40")
+        
+        # Amarre Eje C (Alero derecho, Z = 4.75 m)
+        crear_perfil_pte(App.Vector(P.EJE_C_X, y_ini * M, 4.75 * M), App.Vector(P.EJE_C_X, y_fin * M, 4.75 * M), 160.0, 40.0, 4.0, f"Viga_Amarre_C_{idx}", grp_vigas_amarre, "pte_160x40")
+        
+        # Amarre Eje B (Silleta central, Z = 4.75 m)
+        crear_perfil_pte(App.Vector(P.EJE_B_X, y_ini * M, 4.75 * M), App.Vector(P.EJE_B_X, y_fin * M, 4.75 * M), 160.0, 40.0, 4.0, f"Viga_Amarre_B_Inf_{idx}", grp_vigas_amarre, "pte_160x40")
+        
+        # Amarre Eje B (Cumbrera monitor, Z = 11.07 m)
+        crear_perfil_pte(App.Vector(P.EJE_B_X, y_ini * M, 11.07 * M), App.Vector(P.EJE_B_X, y_fin * M, 11.07 * M), 160.0, 40.0, 4.0, f"Viga_Amarre_B_Sup_{idx}", grp_vigas_amarre, "pte_160x40")
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 8. MODELADO DE CORREAS DE CUBIERTA
+# ─────────────────────────────────────────────────────────────────────────────
+def construir_correas():
+    # Correas de cubierta C200 (sep 1.50 m)
+    n_correas = 8
+    # Lado izquierdo (Oeste)
+    for c in range(n_correas + 1):
+        xc = c * (11.50 / n_correas)
+        zc = 5.33 + (11.07 - 5.33) * (xc / 11.50)
+        for idx in range(len(grid_y) - 1):
+            y_ini, y_fin = grid_y[idx], grid_y[idx+1]
+            crear_perfil_pte(App.Vector(xc * M, y_ini * M, zc * M), App.Vector(xc * M, y_fin * M, zc * M), 200.0, 65.0, 3.0, f"Correa_O_{c}_{idx}", grp_correas, "c200")
+
+    # Lado derecho (Este)
+    for c in range(n_correas + 1):
+        xc = 11.50 + c * (11.50 / n_correas)
+        zc = 8.10 - (8.10 - 5.33) * ((xc - 11.50) / 11.50)
+        for idx in range(len(grid_y) - 1):
+            y_ini, y_fin = grid_y[idx], grid_y[idx+1]
+            crear_perfil_pte(App.Vector(xc * M, y_ini * M, zc * M), App.Vector(xc * M, y_fin * M, zc * M), 200.0, 65.0, 3.0, f"Correa_E_{c}_{idx}", grp_correas, "c200")
+
+    # Área total faldones inclinados
+    # Left faldon: 12.85 m width * 23.0 m length
+    # Right faldon: 11.83 m width * 23.0 m length
+    METRICAS["area_cubierta_m2"] = 23.0 * (12.85 + 11.83)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 9. MODELADO DE ARRIOSTRAMIENTOS (TEMPIETES SAN ANDRÉS)
+# ─────────────────────────────────────────────────────────────────────────────
+def construir_arriostramientos():
+    # Cruces de San Andrés en fachadas laterales y techo (varillas 1")
+    vanos = [(0, 1), (len(grid_y)-2, len(grid_y)-1)]
+    for idx, (i, j) in enumerate(vanos):
+        y_ini, y_fin = grid_y[i], grid_y[j]
+        # Fachada X = 0
+        crear_barra_acero(V(0.0, y_ini, 0.0), V(0.0, y_fin, 4.75), 0.0254, "pernos", grp_arriostra, f"SanAndres_A_D1_{idx}")
+        crear_barra_acero(V(0.0, y_fin, 0.0), V(0.0, y_ini, 4.75), 0.0254, "pernos", grp_arriostra, f"SanAndres_A_D2_{idx}")
+        # Fachada X = 23
+        crear_barra_acero(V(23.00, y_ini, 0.0), V(23.00, y_fin, 4.75), 0.0254, "pernos", grp_arriostra, f"SanAndres_C_D1_{idx}")
+        crear_barra_acero(V(23.00, y_fin, 0.0), V(23.00, y_ini, 4.75), 0.0254, "pernos", grp_arriostra, f"SanAndres_C_D2_{idx}")
+        
+        # Cruces de San Andrés en Techo (Oeste)
+        crear_barra_acero(V(0.0, y_ini, 5.33), V(11.5, y_fin, 11.07), 0.0254, "pernos", grp_arriostra, f"SanAndres_Techo_O_D1_{idx}")
+        crear_barra_acero(V(0.0, y_fin, 5.33), V(11.5, y_ini, 11.07), 0.0254, "pernos", grp_arriostra, f"SanAndres_Techo_O_D2_{idx}")
+        # Cruces de San Andrés en Techo (Este)
+        crear_barra_acero(V(11.5, y_ini, 8.10), V(23.00, y_fin, 5.33), 0.0254, "pernos", grp_arriostra, f"SanAndres_Techo_E_D1_{idx}")
+        crear_barra_acero(V(11.5, y_fin, 8.10), V(23.00, y_ini, 5.33), 0.0254, "pernos", grp_arriostra, f"SanAndres_Techo_E_D2_{idx}")
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 10. MODELADO DE MUROS DE MAMPOSTERÍA, COLUMNETAS Y PUERTAS (INVERTIDO)
+# ─────────────────────────────────────────────────────────────────────────────
+def construir_muros():
+    thickness = P.muro_espesor_m # 12 cm de espesor
+    
+    # ── Fachada Frontal (Y = 0) ──
+    # Muro cerrado con columnetas intermedias cada 2.875 m y dintel.
+    # Puerta peatonal de 1.0 x 2.1 m en X = 11.50
+    m1 = Part.makeBox(11.0 * M, thickness * M, P.muro_alto_m * M, App.Vector(0.0, -thickness*M/2.0, 0.0))
+    m2 = Part.makeBox(11.0 * M, thickness * M, P.muro_alto_m * M, App.Vector(12.0 * M, -thickness*M/2.0, 0.0))
+    dintel_p = Part.makeBox(1.0 * M, thickness * M, 2.65 * M, App.Vector(11.0 * M, -thickness*M/2.0, 2.1 * M))
+    
+    front_wall = Part.makeCompound([m1, m2, dintel_p])
+    obj_f = doc.addObject("Part::Feature", "Muro_Frontal_BloqueN5")
+    obj_f.Shape = front_wall
+    aplicar_estilo(obj_f, "mamposteria")
+    grp_muros.addObject(obj_f)
+    METRICAS["area_muros_m2"] += (23.0 * P.muro_alto_m) - (1.0 * 2.1)
+    
+    # Columnetas en Y = 0 (X = 2.875, 5.75, 8.625, 14.375, 17.25, 20.125 m)
+    for cx in [2.875, 5.75, 8.625, 14.375, 17.25, 20.125]:
+        col_box = Part.makeBox(200.0, 200.0, P.muro_alto_m * M, App.Vector(cx*M - 100, -100, 0.0))
+        obj_col = doc.addObject("Part::Feature", f"Columneta_Front_{cx:.3f}")
+        obj_col.Shape = col_box
+        aplicar_estilo(obj_col, "dintel")
+        grp_columnetas.addObject(obj_col)
+        METRICAS["volumen_concreto_columnetas"] += 0.20 * 0.20 * P.muro_alto_m
+        
+        # Confinamiento 3D Rebar: 4 varillas No. 3
+        for idx_b, (bx, by) in enumerate([(cx - 0.06, -0.06), (cx + 0.06, -0.06), (cx + 0.06, 0.06), (cx - 0.06, 0.06)]):
+            crear_barra_acero(V(bx, by, 0.0), V(bx, by, P.muro_alto_m), P.rebar_col_diam, "acero_long", grp_rebar, f"Col_Front_{cx:.1f}_B_{idx_b}")
+        # Estribos No. 2 @ 150mm
+        n_est = int(P.muro_alto_m / 0.15)
+        for e_idx in range(n_est + 1):
+            crear_estribo_rect(cx, 0.0, e_idx * 0.15, 0.14, 0.14, P.rebar_col_est, grp_rebar, f"Col_Front_{cx:.1f}_E_{e_idx}")
+
+    # ── Fachada Trasera (Y = 23.00) (Ahora con portones) ──
+    muro_b_partes = []
+    for p_idx in range(4):
+        x_start = p_idx * 5.75 + 0.625
+        # Dintel continuo (de Z = 4.0 a 4.75 m)
+        dint_box = Part.makeBox(4.5 * M, thickness * M, 0.75 * M, App.Vector(x_start*M, (23.0 - thickness/2.0)*M, 4.0 * M))
+        muro_b_partes.append(dint_box)
+        METRICAS["volumen_concreto_dinteles"] += 4.5 * 0.12 * 0.75
+        
+        # Confinamiento Dintel 3D Rebar: 4 varillas No. 3
+        for idx_b, (by, bz) in enumerate([(23.0 - 0.04, 4.05), (23.0 + 0.04, 4.05), (23.0 + 0.04, 4.70), (23.0 - 0.04, 4.70)]):
+            crear_barra_acero(V(x_start, by, bz), V(x_start + 4.5, by, bz), P.rebar_col_diam, "acero_long", grp_rebar, f"Dint_{p_idx}_B_{idx_b}")
+            
+        # Estribos en dintel
+        n_est = int(4.5 / 0.15)
+        for e_idx in range(n_est + 1):
+            x_pos = x_start + e_idx * 0.15
+            # Estribo rotado en el plano YZ
+            crear_estribo_rect(x_pos, 23.0, 4.375, 0.08, 0.65, P.rebar_col_est, grp_rebar, f"Dint_{p_idx}_E_{e_idx}")
+            
+        # Columnetas laterales del portón (X = x_start y X = x_start + 4.5)
+        for colx in [x_start, x_start + 4.5]:
+            col_box = Part.makeBox(200.0, 200.0, 4.0 * M, App.Vector(colx*M - 100, 23.0*M - 100, 0.0))
+            obj_col = doc.addObject("Part::Feature", f"Columneta_Porton_{p_idx}_{colx:.2f}")
+            obj_col.Shape = col_box
+            aplicar_estilo(obj_col, "dintel")
+            grp_columnetas.addObject(obj_col)
+            METRICAS["volumen_concreto_columnetas"] += 0.20 * 0.20 * 4.00
+            
+            # Confinamiento 3D Rebar
+            for idx_b, (bx, by) in enumerate([(colx - 0.06, 23.0 - 0.06), (colx + 0.06, 23.0 - 0.06), (colx + 0.06, 23.0 + 0.06), (colx - 0.06, 23.0 + 0.06)]):
+                crear_barra_acero(V(bx, by, 0.0), V(bx, by, 4.00), P.rebar_col_diam, "acero_long", grp_rebar, f"Col_Porton_{p_idx}_{colx:.1f}_B_{idx_b}")
+            n_est = int(4.00 / 0.15)
+            for e_idx in range(n_est + 1):
+                crear_estribo_rect(colx, 23.0, e_idx * 0.15, 0.14, 0.14, P.rebar_col_est, grp_rebar, f"Col_Porton_{p_idx}_{colx:.1f}_E_{e_idx}")
+
+    obj_b = doc.addObject("Part::Feature", "Muros_Dinteles_Traseros")
+    obj_b.Shape = Part.makeCompound(muro_b_partes)
+    aplicar_estilo(obj_b, "mamposteria")
+    grp_muros.addObject(obj_b)
+    METRICAS["area_muros_m2"] += 4.5 * 0.75 * 4 # Dinteles traseros
+
+    # ── Costados Laterales (X = 0 y X = 23) ──
+    for side_x, sname in [(0.0, "Oeste"), (23.00, "Este")]:
+        side_wall = Part.makeBox(thickness * M, 23.0 * M, 4.75 * M, App.Vector((side_x - thickness/2.0)*M, 0.0, 0.0))
+        obj_s = doc.addObject("Part::Feature", f"Muro_Costado_{sname}")
+        obj_s.Shape = side_wall
+        aplicar_estilo(obj_s, "mamposteria")
+        grp_muros.addObject(obj_s)
+        METRICAS["area_muros_m2"] += 23.0 * 4.75
+        
+        # Columnetas cada 2.875 m
+        for cy in [2.875, 8.625, 14.375, 20.125]:
+            col_box = Part.makeBox(200.0, 200.0, 4.75 * M, App.Vector(side_x*M - 100, cy*M - 100, 0.0))
+            obj_col = doc.addObject("Part::Feature", f"Columneta_{sname}_{cy:.3f}")
+            obj_col.Shape = col_box
+            aplicar_estilo(obj_col, "dintel")
+            grp_columnetas.addObject(obj_col)
+            METRICAS["volumen_concreto_columnetas"] += 0.20 * 0.20 * 4.75
+            
+            # Confinamiento 3D Rebar
+            for idx_b, (bx, by) in enumerate([(side_x - 0.06, cy - 0.06), (side_x + 0.06, cy - 0.06), (side_x + 0.06, cy + 0.06), (side_x - 0.06, cy + 0.06)]):
+                crear_barra_acero(V(bx, by, 0.0), V(bx, by, 4.75), P.rebar_col_diam, "acero_long", grp_rebar, f"Col_{sname}_{cy:.1f}_B_{idx_b}")
+            n_est = int(4.75 / 0.15)
+            for e_idx in range(n_est + 1):
+                crear_estribo_rect(side_x, cy, e_idx * 0.15, 0.14, 0.14, P.rebar_col_est, grp_rebar, f"Col_{sname}_{cy:.1f}_E_{e_idx}")
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 11. CONFIGURACIÓN FEM DE SOLVER CALCULIX
+# ─────────────────────────────────────────────────────────────────────────────
+def construir_analisis_fem():
+    try:
+        import ObjectsFem
+        analisis = ObjectsFem.makeAnalysis(doc, "Analisis_FEM_CalculiX")
+        solver = ObjectsFem.makeSolverCalculixCcxTools(doc, "CalculiX_Solver")
+        analisis.addObject(solver)
+        grp_fem.addObject(analisis)
+        
+        # Cargas viento y sismo equivalentes NSR-10
+        viento = ObjectsFem.makeConstraintPressure(doc, "Carga_Viento_NSR10")
+        viento.Pressure = 0.85 # kPa succión
+        analisis.addObject(viento)
+        
+        sismo = ObjectsFem.makeConstraintSelfWeight(doc, "Sismo_FLE_Equiv")
+        sismo.Gravity_z = -1.0
+        analisis.addObject(sismo)
+        
+        print("✅ Configuración FEM CalculiX cargada exitosamente.")
+    except Exception as e:
+        print(f"⚠️ Omitiendo workbench FEM: {e}")
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 12. OPTIMIZADOR 1D DE CORTES (GREEDY FIRST FIT DECREASING - FFD)
+# ─────────────────────────────────────────────────────────────────────────────
+def optimize_cutting(lengths, commercial_len=6.0):
+    split_lengths = []
+    for l in lengths:
+        while l > commercial_len:
+            split_lengths.append(commercial_len)
+            l -= commercial_len
+        if l > 0.001:
+            split_lengths.append(l)
+            
+    sorted_lens = sorted(split_lengths, reverse=True)
+    bins = []
+    for l in sorted_lens:
+        fitted = False
+        for b_idx, b_val in enumerate(bins):
+            if b_val + l <= commercial_len:
+                bins[b_idx] += l
+                fitted = True
+                break
+        if not fitted:
+            bins.append(l)
+    num_bars = len(bins)
+    total_used = sum(lengths)
+    total_supplied = num_bars * commercial_len
+    yield_pct = (total_used / total_supplied) * 100.0 if total_supplied > 0 else 0.0
+    return num_bars, yield_pct
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 13. CÁLCULO DE CANTIDADES E INFORME PDF
+# ─────────────────────────────────────────────────────────────────────────────
+def exportar_informe_pdf():
+    # Optimizar cortes de acero
+    perfiles = {
+        "PTE_150x100x5": METRICAS["longitudes_pte_150x100"],
+        "PTE_80x80x4": METRICAS["longitudes_pte_80x80"],
+        "PTE_160x40x4": METRICAS["longitudes_pte_160x40"],
+        "C200_Correas": METRICAS["longitudes_c200"],
+        "IPE300_Perimetrales": METRICAS["longitudes_ipe300"],
+        "PTE_200x100x5_Doble": METRICAS["longitudes_pte200x100"]
+    }
+    
+    cant_tubos_6m = {}
+    acero_estructural_rendimiento_6m = {}
+    acero_estructural_metros = {}
+    for perf, lens in perfiles.items():
+        num_bars, yield_pct = optimize_cutting(lens)
+        cant_tubos_6m[perf] = num_bars
+        acero_estructural_rendimiento_6m[perf] = yield_pct
+        acero_estructural_metros[perf] = sum(lens)
+
+    # Optimizar cortes de varillas
+    varillas = {
+        "Varilla_1_2": METRICAS["longitud_varilla_1_2"],
+        "Varilla_5_8": METRICAS["longitud_varilla_5_8"],
+        "Varilla_3_8": METRICAS["longitud_varilla_3_8"]
+    }
+    
+    cant_varillas_6m = {}
+    refuerzo_varillas_metros = {}
+    for diam, lens in varillas.items():
+        num_bars, yield_pct = optimize_cutting(lens)
+        cant_varillas_6m[diam] = num_bars
+        refuerzo_varillas_metros[diam] = sum(lens)
+
+    # Tejas: TJ Rojo 1.01x6m (ancho útil = 0.95m)
+    area_techo = METRICAS["area_cubierta_m2"]
+    cant_tejas = math.ceil(area_techo / 5.70)
+
+    # Bloques N5 (12x20x30 cm): Rendimiento = 15.5u/m2
+    area_muros = METRICAS["area_muros_m2"]
+    bloques_n5 = math.ceil(area_muros * 15.5)
+
+    # Mortero de pañete/pega (1:3 cemento:arena)
+    vol_mortero = area_muros * 0.025 # m3
+    vol_arena = vol_mortero * (3.0 / 4.0)
+    vol_cemento = vol_mortero * (1.0 / 4.0)
+    sacos_cemento = math.ceil(vol_cemento / 0.033)
+
+    # Concreto total
+    concreto_total = (
+        METRICAS["volumen_concreto_zapatas"] +
+        METRICAS["volumen_concreto_pedestales"] +
+        METRICAS["volumen_concreto_vigasant"] +
+        METRICAS["volumen_concreto_columnetas"] +
+        METRICAS["volumen_concreto_dinteles"] +
+        METRICAS["volumen_concreto_contrapiso"]
+    )
+
+    cantidades_finales = {
+        "acero_estructural_tubos_6m": cant_tubos_6m,
+        "acero_estructural_rendimiento_6m": acero_estructural_rendimiento_6m,
+        "acero_estructural_metros": acero_estructural_metros,
+        "cubierta_tejas_rojas_6m": cant_tejas,
+        "mamposteria_bloques_n5": bloques_n5,
+        "mortero_vol_total_m3": vol_mortero,
+        "mortero_arena_m3": vol_arena,
+        "mortero_cemento_sacos_50kg": sacos_cemento,
+        "refuerzo_varillas_6m": cant_varillas_6m,
+        "refuerzo_varillas_metros": refuerzo_varillas_metros,
+        "concreto_volumen_total_m3": concreto_total,
+        "concreto_volumen_zapatas": METRICAS["volumen_concreto_zapatas"],
+        "concreto_volumen_pedestales": METRICAS["volumen_concreto_pedestales"],
+        "concreto_volumen_vigasant": METRICAS["volumen_concreto_vigasant"],
+        "concreto_volumen_columnetas": METRICAS["volumen_concreto_columnetas"],
+        "concreto_volumen_dinteles": METRICAS["volumen_concreto_dinteles"],
+        "concreto_volumen_contrapiso": METRICAS["volumen_concreto_contrapiso"],
+        "conteo_pernos_a325": METRICAS["conteo_pernos_a325"],
+        "conteo_pernos_anclaje": METRICAS["conteo_pernos_anclaje"],
+        "area_muros_m2": area_muros,
+        "area_cubierta_m2": area_techo
+    }
+
+    # Guardar a JSON
+    try:
+        cwd = os.path.dirname(os.path.abspath(__file__))
+    except NameError:
+        cwd = os.getcwd()
+
+    ruta_json = os.path.join(cwd, "cantidades_finales.json")
+    with open(ruta_json, "w") as f:
+        json.dump(cantidades_finales, f, indent=4)
+    print(f"✅ Cantidades calculadas y escritas a {ruta_json}")
+
+    # Ejecutar ReportLab PDF compiler
+    sys.path.append(cwd)
+    try:
+        import BODEGA_SHED_PDF_MemoriaCalculo
+        ruta_pdf = os.path.join(cwd, "BODEGA_SHED_Memoria_Calculo.pdf")
+        BODEGA_SHED_PDF_MemoriaCalculo.generar_pdf_memoria(ruta_pdf)
+        print(f"✅ Memoria de cálculo PDF compilada con éxito en: {ruta_pdf}")
+    except Exception as e:
+        print(f"⚠️ Error al exportar PDF con ReportLab: {e}")
+
+    # Ejecutar análisis FEM
+    try:
+        import importlib
+        fem_mod = importlib.import_module("02_FEM_Analisis")
+        fem_mod.ejecutar_analisis_fem(doc.Name)
+    except Exception as e:
+        print(f"⚠️ Error al ejecutar análisis FEM: {e}")
+
+    # Ejecutar planos TechDraw
+    try:
+        import importlib
+        draw_mod = importlib.import_module("04_TechDraw_Planos")
+        draw_mod.generar_planos_techdraw(doc.Name)
+    except Exception as e:
+        print(f"⚠️ Error al generar planos TechDraw: {e}")
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 14. FUNCIÓN PRINCIPAL
+# ─────────────────────────────────────────────────────────────────────────────
+def main():
+    print("=" * 80)
+    print("  INICIANDO MODELADO BIM LOD 500 - BODEGA SHED 23.01 x 23.00 M")
+    print("  Autor: Ing. Angel Torres  |  Frentes Invertidos & Detalle Rebar")
+    print("=" * 80)
+    
+    construir_cimentacion()
+    construir_columnas()
+    construir_cerchas()
+    construir_vigas_metalicas()
+    construir_correas()
+    construir_arriostramientos()
+    construir_muros()
+    construir_analisis_fem()
+    
+    doc.recompute()
+    print("✅ Modelado 3D completado exitosamente en FreeCAD.")
+    
+    # Exportar PDF consolidado y ejecutar módulos TechDraw/FEM
+    exportar_informe_pdf()
+    
+    # Guardar archivo de FreeCAD
+    try:
+        cwd = os.path.dirname(os.path.abspath(__file__))
+    except NameError:
+        cwd = os.getcwd()
+    ruta_std = os.path.join(cwd, "BODEGA_SHED_LOD500_v2.FCStd")
+    try:
+        doc.saveAs(ruta_std)
+        print(f"✅ Archivo de FreeCAD guardado en: {ruta_std}")
+    except Exception as e:
+        print(f"⚠️ Error al guardar el archivo .FCStd: {e}")
+        
+    print("=" * 80)
+
+    # Si se ejecuta en modo consola/headless, salir automáticamente para retornar el control a la terminal
+    if not App.GuiUp:
+        print("✅ Ejecución completada. Saliendo de FreeCAD.")
+        sys.exit(0)
+
+if __name__ == "__main__":
+    main()

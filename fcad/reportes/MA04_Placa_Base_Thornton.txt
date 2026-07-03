@@ -1,0 +1,33 @@
+================================================================================
+  MA-04  DISEÑO PLACA BASE – MÉTODO THORNTON (AISC DG1)
+  Columna PTE Doble 200×100×5 | Placa 400.0×400.0×25.0 mm
+================================================================================
+
+  [Aplastamiento concreto]
+    A1_mm2                    = 160000.0
+    φPp_kN                    = 1856.4
+    Pu_kN                     = 350.0
+    DCR_aplast                = 0.189
+    OK                        = True  ✅
+
+  [Espesor placa]
+    delta_N_mm                = 105.0
+    delta_B_mm                = 120.0
+    ell_mm                    = 120.0
+    fp_max_MPa                = 2.19
+    t_req_mm                  = 16.7
+    t_prov_mm                 = 25.0
+    OK_espesor                = True  ✅
+
+  [Cortante base]
+    Vu_kN                     = 45.0
+    V_friccion_kN             = 45.0
+    V_pernos_req_kN           = 0.0
+    Notas                     = Revisar pernos ASTM F1554 Gr.55 ⌀1" si V_pernos_req>0
+
+  [Excentricidad]
+    e_N_mm                    = 71.4
+    e_crit_mm                 = 175.5
+    pernos_traccion           = False
+    Notas                     = Sin tracción en pernos bajo combinación actual
+================================================================================

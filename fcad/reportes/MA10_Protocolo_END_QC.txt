@@ -1,0 +1,38 @@
+==================================================================================================================================
+  MA-10  PROTOCOLO QA/QC – ENSAYOS NO DESTRUCTIVOS (END/NDT)
+  NSR-10 F.2.13 | AWS D1.1/D1.8 | AISC Std. Practice
+  BOSQUEJO – NO ES DOCUMENTO OFICIAL. Requiere verificación de Ingeniero Estructural certificado.
+==================================================================================================================================
+UNIÓN/ELEMENTO                                      MÉTODO                  COBERTURA         NORMA                 MOMENTO
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Soldadura longitudinal col. doble (Flare-Bevel)     UT – Ultrasonido        100%              AWS D1.1 Anexo S + D1.8  Taller – antes de despacho
+  → Criterio: Clase UT-D (trazas inaceptables = defecto)
+
+Empalmes CJP cuerda inferior cercha (tracción)      UT – Ultrasonido        100%              AWS D1.1 Sección 6    Taller – antes de montaje
+  → Criterio: Discontinuidades ≤ indicación Clase B
+
+Soldadura placa base a columna doble (CJP-K)        UT + MT                 100% UT | 100% MT  AWS D1.1 + D1.8       Taller – final fabricación
+  → Criterio: Sin indicaciones lineales. Sin porosidades > 1.5 mm
+
+Gussets/Cartelas a columna (filete perimetral SDC)  MT – Partículas Magnéticas  100% zona k | 25% resto  AWS D1.1 Sección 6.14  Taller + Campo (después montaje)
+  → Criterio: Sin indicaciones relevantes lineales
+
+CJP pórticos perimetrales (cuerdas cerchas)         MT – Partículas Magnéticas  25% mínimo        AWS D1.1              Campo – después de montaje
+  → Criterio: Clase MT-1
+
+Soldaduras de campo arandelas/ajuste placa base     VT – Visual             100%              AWS D1.1 Sección 6.9  Campo – inmediatamente después de soldadura
+  → Criterio: Sin porosidades, grietas o falta de fusión visible
+
+Pernos A325M – torque final                         Torque calibrado / DTI  10% mínimo aleatorio  AISC J3 / RCSC        Campo – después de apriete
+  → Criterio: Pretensión mínima Tb alcanzada en todos los pernos
+
+Posición pernos de anclaje pre-embebidos            Medición topográfica    100%              NSR-10 F.2.10.8       Antes del vaciado de concreto
+  → Criterio: Tolerancia ±3 mm de la plantilla
+
+Aplomado de columnas (plomada y Estación Total)     Medición topográfica    100% columnas     AISC Std Pract.       Campo – antes de pernado definitivo
+  → Criterio: L/500 → ±10 mm peri. | ±15.5 mm central
+
+Ensayo cilindros de concreto (resistencia f'c)      Compresión axial        3 cilindros/vaciada  NTC 673 / ASTM C39    Laboratorio – a los 7, 14 y 28 días
+  → Criterio: f'c ≥ 21 MPa a 28 días
+
+==================================================================================================================================

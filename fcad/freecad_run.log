@@ -1,0 +1,138 @@
+﻿Log: Time = 2026-Jul-02 21:07:22
+Log: AboutImage = freecadabout
+Log: AppDataSkipVendor = true
+Log: AppHomePath = /app/freecad/
+Log: AppIcon = freecad
+Log: AppTempPath = /var/tmp/
+Log: BOOST_VERSION = 1_86
+Log: BinPath = /app/freecad/bin/
+Log: BuildRepositoryURL = https://github.com/FreeCAD/FreeCAD.git
+Log: BuildRevision = 44874 (Git)
+Log: BuildRevisionBranch = (HEAD detached at 1.1.1)
+Log: BuildRevisionDate = 2026/04/14 22:09:59
+Log: BuildRevisionHash = 0108fd4b4850cc46e625b60e53cea7a7bbe69f8d
+Log: BuildVersionMajor = 1
+Log: BuildVersionMinor = 1
+Log: BuildVersionPoint = 1
+Log: BuildVersionSuffix = 
+Log: Console = 1
+Log: CopyrightInfo = (C) 2001-2011 FreeCAD contributors
+FreeCAD is free and open-source software licensed under the terms of LGPL2+ license.
+
+
+Log: Debug = 0
+Log: DesktopFileName = org.freecad.FreeCAD
+Log: DocPath = /app/freecad/doc/
+Log: EIGEN_VERSION = 3.4.1
+Log: ExeName = FreeCAD
+Log: ExeVendor = FreeCAD
+Log: ExeVersion = 1.1.1
+Log: LoggingConsole = 1
+Log: LoggingFile = 1
+Log: LoggingFileName = /home/brahian/Escritorio/bodega juan/fcad/freecad_run.log
+Log: MaintainerUrl = https://freecad.org
+Log: OCC_VERSION = 7.8.1
+Log: OpenFile0 = /home/brahian/Escritorio/bodega juan/fcad/BODEGA_SHED_LOD500_v2.FCMacro
+Log: OpenFileCount = 1
+Log: PATH = /app/bin:/usr/bin
+Log: PYSIDE_VERSION = 6.10.3
+Log: PYTHONPATH = 
+Log: PYTHON_VERSION = 3.13.13
+Log: PythonSearchPath = /usr/lib/python313.zip:/usr/lib/python3.13:/usr/lib/python3.13/lib-dynload:/var/data/python/lib/python3.13/site-packages:/app/lib/python3.13/site-packages:/usr/lib/python3.13/site-packages
+Log: QT_VERSION = 6.10.3
+Log: RunMode = Cmd
+Log: SMESH_VERSION = 7.7.1.0
+Log: SplashAlignment = Bottom|Left
+Log: SplashInfoColor = #000000
+Log: SplashInfoPosition = 6,75
+Log: SplashScreen = freecadsplash
+Log: SplashTextColor = #418FDE
+Log: SplashWarningColor = #CA333B
+Log: StartWorkbench = PartDesignWorkbench
+Log: SystemParameter = /home/brahian/.var/app/org.freecad.FreeCAD/config/FreeCAD/v1-1/system.cfg
+Log: UserAppData = /home/brahian/.var/app/org.freecad.FreeCAD/data/FreeCAD/v1-1/
+Log: UserCachePath = /home/brahian/.var/app/org.freecad.FreeCAD/cache/FreeCAD/v1-1/Cache/
+Log: UserConfigPath = /home/brahian/.var/app/org.freecad.FreeCAD/config/FreeCAD/v1-1/
+Log: UserHomePath = /home/brahian
+Log: UserMacroPath = /home/brahian/.var/app/org.freecad.FreeCAD/data/FreeCAD/v1-1/Macro/
+Log: UserParameter = /home/brahian/.var/app/org.freecad.FreeCAD/config/FreeCAD/v1-1/user.cfg
+Log: XERCESC_VERSION = 3.3.0
+Log: Create Application
+Log: Run App init script
+Log: Init: starting App::FreeCADInit.py
+Log: Init:   Searching for modules...
+Log: Init:      Initializing /app/freecad/Mod/MeshPart... done
+Log: Init:      Initializing /app/freecad/Mod/PartDesign... done
+Log: Init:      Initializing /app/freecad/Mod/ReverseEngineering... done
+Log: Init:      Initializing /app/freecad/Mod/AddonManager/./... done
+Log: Init:      Initializing /app/freecad/Mod/Assembly... done
+Log: Init:      Initializing /app/freecad/Mod/OpenSCAD... done
+Log: Init:      Initializing /app/freecad/Mod/Sketcher... done
+Log: Init:      Initializing /app/freecad/Mod/Robot... done
+Log: Init:      Initializing /app/freecad/Mod/Show(Init.py not found)... ignore
+Log: Init:      Initializing /app/freecad/Mod/Import... done
+Log: Init:      Initializing /app/freecad/Mod/Surface... done
+Log: Init:      Initializing /app/freecad/Mod/Test... done
+Log: Init:      Initializing /app/freecad/Mod/CAM... done
+Log: Init:      Initializing /app/freecad/Mod/Part... done
+Log: Init:      Initializing /app/freecad/Mod/Start... done
+Log: Init:      Initializing /app/freecad/Mod/Help(Init.py not found)... ignore
+Log: Init:      Initializing /app/freecad/Mod/Tux(Init.py not found)... ignore
+Log: Init:      Initializing /app/freecad/Mod/Points... done
+Log: Init:      Initializing /app/freecad/Mod/Mesh... done
+Log: Init:      Initializing /app/freecad/Mod/TechDraw... done
+Log: Init:      Initializing /app/freecad/Mod/Spreadsheet... done
+Log: Init:      Initializing /app/freecad/Mod/Fem... done
+Log: Init:      Initializing /app/freecad/Mod/Draft... done
+Log: Init:      Initializing /app/freecad/Mod/Measure... done
+Log: Init:      Initializing /app/freecad/Mod/BIM... done
+Log: Init:      Initializing /app/freecad/Mod/Material... done
+Log: Init:      Initializing /app/freecad/Mod/Inspection... done
+Log: Init:      Initializing /app/freecad/Mod/Idf... done
+Log: Init:      Initializing /app/freecad/Mod/Plot(Init.py not found)... ignore
+Log: Init:      Initializing /app/freecad/Mod/Web... done
+Log: Using /app/freecad/Mod as module path!
+Log: System path after init:
+Log:    /app/freecad/bin
+Log:    /app/freecad/Mod/MeshPart
+Log:    /app/freecad/Mod/PartDesign
+Log:    /app/freecad/Mod/ReverseEngineering
+Log:    /app/freecad/Mod/AddonManager
+Log:    /app/freecad/Mod/AddonManager/./
+Log:    /app/freecad/Mod/Assembly
+Log:    /app/freecad/Mod/OpenSCAD
+Log:    /app/freecad/Mod/Sketcher
+Log:    /app/freecad/Mod/Robot
+Log:    /app/freecad/Mod/Show
+Log:    /app/freecad/Mod/Import
+Log:    /app/freecad/Mod/Surface
+Log:    /app/freecad/Mod/Test
+Log:    /app/freecad/Mod/CAM
+Log:    /app/freecad/Mod/Part
+Log:    /app/freecad/Mod/Start
+Log:    /app/freecad/Mod/Help
+Log:    /app/freecad/Mod/Tux
+Log:    /app/freecad/Mod/Points
+Log:    /app/freecad/Mod/Mesh
+Log:    /app/freecad/Mod/TechDraw
+Log:    /app/freecad/Mod/Spreadsheet
+Log:    /app/freecad/Mod/Fem
+Log:    /app/freecad/Mod/Draft
+Log:    /app/freecad/Mod/Measure
+Log:    /app/freecad/Mod/BIM
+Log:    /app/freecad/Mod/Material
+Log:    /app/freecad/Mod/Inspection
+Log:    /app/freecad/Mod/Idf
+Log:    /app/freecad/Mod/Plot
+Log:    /app/freecad/Mod/Web
+Log:    /app/bin
+Log:    /usr/bin
+Log: Init: App::FreeCADInit.py done
+Log: Init: Processing command line files
+Log: Init:     Processing file: /home/brahian/Escritorio/bodega juan/fcad/BODEGA_SHED_LOD500_v2.FCMacro
+Log: Loading Material module… done
+Log: Module: Part
+Log: Loading Part module... done
+Log: Loading FEM module… done
+Log: Loading Measure module… done
+Log: Loading TechDraw module… done

@@ -1,0 +1,16 @@
+====================================================================================================
+  MA-03  VERIFICACIÓN DE ESBELTEZ KL/r – TODOS LOS MIEMBROS
+  NSR-10 F.2.5 | AISC 360 E1 | Compresión ≤200 | Tensión ≤300 (rec.)
+====================================================================================================
+Elemento                      Sección                K    L(mm)    r(mm)     KL/r    Lím  Tipo          Estado
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Columna Central               PTE D 200×100×5      1.0     7750    65.41    118.5    200  Compresión    ✅ OK
+Columna Perimetral            PTE D 200×100×5      1.0     5000    65.41     76.4    200  Compresión    ✅ OK
+Cuerda Superior Cercha        PTE 80×40×3          1.0     1437    16.50     87.1    200  Comp+Flex     ✅ OK
+Cuerda Inferior Cercha        PTE 80×40×3          1.0     1437    16.50     87.1    300  Tracción      ✅ OK
+Diagonal Pratt                PTE 40×40×2.5        0.5      900    15.41     29.2    200  Comp/Trac     ✅ OK
+Montante Pratt                PTE 40×40×2.5        0.5      800    15.41     26.0    200  Comp/Trac     ✅ OK
+Puntal Long.                  PTE 160×40×4         1.0     5750    17.01    338.0    200  Compresión    ❌ SUPERA
+Paral Persiana                PTE 150×50×3         2.0     5000    21.63    462.3    200  Flexión       ❌ SUPERA
+Varilla Arriostr.             Redonda ⌀25.4        1.0     8000     6.35   1259.8    300  Tracción      ❌ SUPERA
+====================================================================================================

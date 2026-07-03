@@ -1,0 +1,841 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+ MACRO FREECAD -- BODEGA INDUSTRIAL TIPO "SHED" 23.00 x 23.00 m
+ LUZ FRACCIONADA CON COLUMNA CENTRAL DOBLE (PTE 200x100x5 mm)
+================================================================================
+
+ PROGRAMA:          1.1.1
+ AUTOR:             Ing. Angel Torres
+ DISCIPLINA:        Ingenieria Estructural - Modelado BIM/FEM
+ NORMATIVA BASE:    NSR-10 (Titulos B, C, F, H) / AISC 360 / AWS D1.1-D1.8
+                     NTC 4526 (ASTM A500) / NTC 1985 (ASTM A572) / NTC 4029 (ASTM A325M)
+
+ --------------------------------------------------------------------------
+ ADVERTENCIA / DESCARGO DE RESPONSABILIDAD (LEER ANTES DE USAR)
+ --------------------------------------------------------------------------
+ ESTE ARCHIVO Y EL MODELO QUE GENERA CONSTITUYEN UNICAMENTE UN BOSQUEJO
+ PARAMETRICO DE PRE-DIMENSIONAMIENTO. NO ES UN DOCUMENTO DE INGENIERIA
+ OFICIAL, NO SUSTITUYE LA MEMORIA DE CALCULO, NI LOS PLANOS FIRMADOS Y
+ SELLADOS. SE REQUIERE OBLIGATORIAMENTE LA VERIFICACION, CALCULO DETALLADO
+ Y APROBACION DE UN INGENIERO ESTRUCTURAL LICENCIADO ANTES DE CUALQUIER
+ USO EN FABRICACION, MONTAJE O CONSTRUCCION.
+ --------------------------------------------------------------------------
+
+ QUE HACE ESTE MACRO:
+   FASE 1  -> Crea el documento y la estructura de grupos tipo BIM (LOD 400)
+   FASE 2  -> Define las "tarjetas" de materiales (acero, concreto, pernos)
+   FASE 3  -> Genera la grilla de ejes (A, B, C / 1 a 5) segun planimetria
+   FASE 4  -> Modela columnas perimetrales (perfil H) y columna central
+              (PTE doble 200x100x5, tubo hueco soldado longitudinalmente)
+   FASE 5  -> Genera cerchas tipo Warren asimetricas (geometria Shed)
+   FASE 6  -> Genera correas / viga colectora (strut) 160x40 en los nudos
+   FASE 7  -> Genera arriostramiento en cruz de San Andres (templetes)
+   FASE 8  -> Genera placas base + pernos de anclaje
+   FASE 9  -> Genera cimentacion (zapatas + pedestales)
+   FASE 10 -> Genera tornilleria estructural de nudos de cercha (A325M)
+   FASE 11 -> Aplica codificacion visual de recubrimientos anticorrosivos
+   FASE 12 -> Crea el contenedor de Analisis FEM (CalculiX): malla, materiales,
+              restricciones de empotramiento, peso propio y viento
+   FASE 13 -> Crea planos TechDraw (planta, elevaciones, detalle de nudo,
+              cuadro de materiales/BOM) con cajetin y descargo de responsabilidad
+   FASE 14 -> Guarda el documento .FCStd
+
+ COMPATIBILIDAD: FreeCAD 0.20 / 0.21 / 1.0 (Part, Draft, Fem, TechDraw)
+ Ejecutar desde: Macro -> Macros... -> Ejecutar (o pegar en la consola Python)
+================================================================================
+"""
+
+import os
+import math
+
+import FreeCAD as App
+import Part
+import Draft
+
+# ---- Workbenches opcionales: se importan de forma defensiva ---------------
+try:
+    import Fem
+    import ObjectsFem
+    FEM_OK = True
+except Exception:
+    FEM_OK = False
+
+try:
+    import femmesh.gmshtools as gmshtools
+    GMSH_OK = True
+except Exception:
+    GMSH_OK = False
+
+try:
+    import TechDraw
+    TECHDRAW_OK = True
+except Exception:
+    TECHDRAW_OK = False
+
+
+def log(msg):
+    App.Console.PrintMessage("[BODEGA-SHED] " + msg + "\n")
+
+
+def warn(msg):
+    App.Console.PrintWarning("[BODEGA-SHED] " + msg + "\n")
+
+
+# ==============================================================================
+# 0. METADATA DEL PROYECTO
+# ==============================================================================
+PROYECTO = {
+    "nombre": "Bodega Industrial Tipo Shed 23x23m - Luz Fraccionada",
+    "autor": "Ing. Angel Torres",
+    "programa": "1.1.1",
+    "norma": "NSR-10 / AISC 360 / AWS D1.1-D1.8 / NTC 4526 / NTC 1985 / NTC 4029",
+    "descargo": (
+        "BOSQUEJO PRELIMINAR - NO ES DOCUMENTO OFICIAL. "
+        "REQUIERE VERIFICACION Y SELLO DE INGENIERO ESTRUCTURAL LICENCIADO "
+        "ANTES DE SU USO EN FABRICACION, MONTAJE O CONSTRUCCION."
+    ),
+}
+
+NOMBRE_DOC = "Bodega_Shed_23x23_ColumnaCentral"
+RUTA_SALIDA = os.path.join(os.path.expanduser("~"), "Documents", NOMBRE_DOC + ".FCStd")
+
+
+# ==============================================================================
+# 1. PARAMETROS GEOMETRICOS GLOBALES (FASE I DEL MANUAL)
+# ==============================================================================
+class P:
+    # --- Grilla en planta (m -> mm) ---
+    EJE_A_X = 0.0
+    EJE_B_X = 11500.0
+    EJE_C_X = 23000.0
+    EJES_Y = [0.0, 5750.0, 11500.0, 17250.0, 23000.0]  # Ejes 1..5
+
+    # --- Cotas altimetricas (mm) ---
+    Z_BASE = 0.0
+    Z_ALERO = 6000.0          # Nivel de alero, Ejes A y C
+    Z_VALLE = 7150.0          # Valle central en Eje B (6000 + 11500*0.10)
+    Z_CRESTA = 8300.0         # Cresta del monitor en Eje B
+    PENDIENTE = 0.10          # 10% pendiente de cubierta
+
+    # --- Columna central (PTE doble 200x100x5) ---
+    COL_CENTRAL_ANCHO = 200.0      # seccion global 200x200
+    COL_CENTRAL_PROF = 200.0
+    COL_CENTRAL_T_NOM = 5.0
+    COL_CENTRAL_T_DIS = 0.93 * 5.0  # 4.65 mm espesor de diseno LRFD
+
+    # --- Columnas perimetrales (perfil H aproximado tipo IPE-300) ---
+    COL_PERIM_D = 300.0    # peralte
+    COL_PERIM_BF = 150.0   # ancho de ala
+    COL_PERIM_TF = 10.7    # espesor de ala
+    COL_PERIM_TW = 7.1     # espesor de alma
+
+    # --- Cerchas (cuerdas PTE 150x100x5, diagonales 80x80x4 a 100x100x4) ---
+    CERCHA_CUERDA_ANCHO = 100.0
+    CERCHA_CUERDA_ALTO = 150.0
+    CERCHA_DIAG_LADO = 90.0        # promedio 80-100
+    CERCHA_MONTANTE_LADO = 40.0
+    CERCHA_PANELES = 4             # 4 vanos de 2.875 m en cada media cercha de 11.5 m
+    CERCHA_PERALTE_ALMA = 900.0    # peralte aproximado del alma de la cercha (mm)
+
+    # --- Correas / viga colectora (strut) 160x40 ---
+    CORREA_ANCHO = 160.0
+    CORREA_ALTO = 40.0
+
+    # --- Arriostramiento (templetes varilla lisa/roscada 1") ---
+    TEMPLETE_DIAM = 25.4
+
+    # --- Placas base ---
+    PLACA_BASE_CENTRAL = (400.0, 400.0, 25.0)   # X,Y,espesor
+    PLACA_BASE_PERIM = (300.0, 300.0, 20.0)     # aproximada, a verificar
+
+    # --- Pernos de anclaje (ASTM F1554) ---
+    ANCLAJE_DIAM = 25.4
+    ANCLAJE_L_EMB = 600.0
+    ANCLAJE_N_CENTRAL = 6
+    ANCLAJE_N_PERIM = 4
+
+    # --- Tornilleria estructural de nudos (ASTM A325M) ---
+    PERNO_A325_DIAM = 19.05   # 3/4" (usar 22.2 mm para 7/8" si se requiere)
+    PERNO_A325_L = 60.0
+    PERNOS_POR_NUDO = 4
+
+    # --- Cimentacion ---
+    DF_DESPLANTE = -1200.0
+    ZAPATA_PERIM = (1800.0, 1800.0, 400.0)
+    ZAPATA_CENTRAL = (2400.0, 2400.0, 600.0)   # ASUNCION conservadora, verificar por uplift
+    PEDESTAL_PERIM = (500.0, 500.0)
+    PEDESTAL_CENTRAL = (600.0, 600.0)
+    FC_CONCRETO = 21.0  # MPa
+
+    # --- Materiales (propiedades mecanicas nominales) ---
+    ACERO_A500_FY = 315.0   # MPa - PTE columnas, cuerdas, diagonales
+    ACERO_A500_FU = 400.0
+    ACERO_A572_FY = 345.0   # MPa - platinas, gussets
+    ACERO_A572_FU = 450.0
+    ACERO_A36_FY = 250.0    # MPa - placas base
+    ACERO_A36_FU = 400.0
+    ACERO_E = 200000.0      # MPa
+    ACERO_DENSIDAD = 7850.0  # kg/m3
+    CONCRETO_E = 21000.0    # MPa aprox (4700*sqrt(fc))
+    CONCRETO_DENSIDAD = 2400.0
+
+
+# ==============================================================================
+# 2. UTILIDADES GEOMETRICAS
+# ==============================================================================
+def make_member(doc, group, p1, p2, ancho, alto, nombre, color=(0.6, 0.6, 0.65)):
+    """Crea un miembro prismatico (aproximacion solida de un perfil PTE/H)
+    entre los puntos p1 y p2, con seccion transversal ancho x alto (mm)."""
+    v1 = App.Vector(*p1)
+    v2 = App.Vector(*p2)
+    direccion = v2.sub(v1)
+    longitud = direccion.Length
+    if longitud < 1e-6:
+        return None
+    direccion.normalize()
+
+    box = Part.makeBox(longitud, ancho, alto,
+                        App.Vector(0, -ancho / 2.0, -alto / 2.0))
+
+    rot = App.Rotation(App.Vector(1, 0, 0), direccion)
+
+    obj = doc.addObject("Part::Feature", nombre)
+    obj.Shape = box
+    obj.Placement = App.Placement(v1, rot)
+    obj.ViewObject.ShapeColor = color
+    group.addObject(obj)
+    return obj
+
+
+def make_tube_column(doc, group, x, y, z0, z1, ancho, profundidad, t, nombre,
+                      color=(0.55, 0.55, 0.60)):
+    """Columna PTE hueca (representa una seccion rectangular tubular)."""
+    h = z1 - z0
+    if h <= 0:
+        return None
+    outer = Part.makeBox(ancho, profundidad, h,
+                          App.Vector(x - ancho / 2.0, y - profundidad / 2.0, z0))
+    inner = Part.makeBox(ancho - 2 * t, profundidad - 2 * t, h + 2,
+                          App.Vector(x - ancho / 2.0 + t, y - profundidad / 2.0 + t, z0 - 1))
+    hueco = outer.cut(inner)
+    obj = doc.addObject("Part::Feature", nombre)
+    obj.Shape = hueco
+    obj.ViewObject.ShapeColor = color
+    group.addObject(obj)
+    return obj
+
+
+def make_h_profile_wire(d, bf, tf, tw):
+    """Genera la seccion (wire cerrado) de un perfil H/I centrado en el origen,
+    en el plano YZ, listo para extruir a lo largo de X."""
+    y = bf / 2.0
+    z = d / 2.0
+    zi = d / 2.0 - tf
+    yw = tw / 2.0
+    pts = [
+        App.Vector(0, -y, z), App.Vector(0, y, z), App.Vector(0, y, zi),
+        App.Vector(0, yw, zi), App.Vector(0, yw, -zi), App.Vector(0, y, -zi),
+        App.Vector(0, y, -z), App.Vector(0, -y, -z), App.Vector(0, -y, -zi),
+        App.Vector(0, -yw, -zi), App.Vector(0, -yw, zi), App.Vector(0, -y, zi),
+        App.Vector(0, -y, z),
+    ]
+    return Part.makePolygon(pts)
+
+
+def make_h_column(doc, group, x, y, z0, z1, nombre, color=(0.45, 0.45, 0.5)):
+    """Columna perimetral con perfil H real (extrusion de la seccion)."""
+    h = z1 - z0
+    if h <= 0:
+        return None
+    wire = make_h_profile_wire(P.COL_PERIM_D, P.COL_PERIM_BF, P.COL_PERIM_TF, P.COL_PERIM_TW)
+    face = Part.Face(wire)
+    solido = face.extrude(App.Vector(h, 0, 0))
+    # La extrusion se hizo a lo largo de X local; rotamos para que quede vertical (Z)
+    solido.rotate(App.Vector(0, 0, 0), App.Vector(0, 1, 0), 90)
+    solido.translate(App.Vector(x, y, z0))
+    obj = doc.addObject("Part::Feature", nombre)
+    obj.Shape = solido
+    obj.ViewObject.ShapeColor = color
+    group.addObject(obj)
+    return obj
+
+
+def make_bolt(doc, group, x, y, z0, diam, longitud, nombre, color=(0.15, 0.15, 0.15)):
+    cyl = Part.makeCylinder(diam / 2.0, longitud, App.Vector(x, y, z0), App.Vector(0, 0, 1))
+    obj = doc.addObject("Part::Feature", nombre)
+    obj.Shape = cyl
+    obj.ViewObject.ShapeColor = color
+    group.addObject(obj)
+    return obj
+
+
+def make_box_named(doc, group, dx, dy, dz, x, y, z, nombre, color=(0.7, 0.7, 0.72)):
+    box = Part.makeBox(dx, dy, dz, App.Vector(x - dx / 2.0, y - dy / 2.0, z))
+    obj = doc.addObject("Part::Feature", nombre)
+    obj.Shape = box
+    obj.ViewObject.ShapeColor = color
+    group.addObject(obj)
+    return obj
+
+
+# ==============================================================================
+# 3. GRUPOS BIM (LOD 400)
+# ==============================================================================
+def crear_grupos(doc):
+    raiz = doc.addObject("App::DocumentObjectGroup", "BODEGA_SHED_23x23")
+    g = {}
+    g["ejes"] = raiz.newObject("App::DocumentObjectGroup", "01_Ejes_Replanteo")
+    g["materiales"] = raiz.newObject("App::DocumentObjectGroup", "02_Materiales")
+    g["columnas"] = raiz.newObject("App::DocumentObjectGroup", "03_Columnas")
+    g["cerchas"] = raiz.newObject("App::DocumentObjectGroup", "04_Cerchas_Metalicas")
+    g["correas"] = raiz.newObject("App::DocumentObjectGroup", "05_Correas_VigaColectora")
+    g["arriostramiento"] = raiz.newObject("App::DocumentObjectGroup", "06_Arriostramiento_SanAndres")
+    g["placas_base"] = raiz.newObject("App::DocumentObjectGroup", "07_Placas_Base_Anclajes")
+    g["cimentacion"] = raiz.newObject("App::DocumentObjectGroup", "08_Cimentacion")
+    g["tornilleria"] = raiz.newObject("App::DocumentObjectGroup", "09_Tornilleria_Estructural")
+    g["fem"] = raiz.newObject("App::DocumentObjectGroup", "10_Analisis_FEM")
+    g["planos"] = raiz.newObject("App::DocumentObjectGroup", "11_Planos_TechDraw")
+    g["raiz"] = raiz
+    return g
+
+
+# ==============================================================================
+# 4. MATERIALES (FASE II)
+# ==============================================================================
+def crear_materiales(doc, grupo):
+    """Crea 'tarjetas' de material como objetos parametricos ligeros,
+    de forma que puedan referenciarse desde el BOM y desde FEM."""
+    mats = {}
+
+    def _crear(nombre, norma, fy, fu, e, densidad, color):
+        obj = doc.addObject("App::FeaturePython", nombre)
+        obj.addProperty("App::PropertyString", "Norma", "Material", "Norma tecnica")
+        obj.addProperty("App::PropertyFloat", "Fy_MPa", "Material", "Esfuerzo de fluencia")
+        obj.addProperty("App::PropertyFloat", "Fu_MPa", "Material", "Esfuerzo ultimo")
+        obj.addProperty("App::PropertyFloat", "E_MPa", "Material", "Modulo de elasticidad")
+        obj.addProperty("App::PropertyFloat", "Densidad_kg_m3", "Material", "Densidad")
+        obj.Norma = norma
+        obj.Fy_MPa = fy
+        obj.Fu_MPa = fu
+        obj.E_MPa = e
+        obj.Densidad_kg_m3 = densidad
+        obj.ViewObject.ShapeColor = color
+        grupo.addObject(obj)
+        return obj
+
+    mats["A500_GrC"] = _crear(
+        "MAT_PTE_ASTM_A500_GrC", "NTC 4526 / ASTM A500 Gr. C",
+        P.ACERO_A500_FY, P.ACERO_A500_FU, P.ACERO_E, P.ACERO_DENSIDAD, (0.55, 0.55, 0.60))
+
+    mats["A572_Gr50"] = _crear(
+        "MAT_Platinas_ASTM_A572_Gr50", "NTC 1985 / ASTM A572 Gr. 50",
+        P.ACERO_A572_FY, P.ACERO_A572_FU, P.ACERO_E, P.ACERO_DENSIDAD, (0.75, 0.35, 0.15))
+
+    mats["A36"] = _crear(
+        "MAT_PlacaBase_ASTM_A36", "ASTM A36",
+        P.ACERO_A36_FY, P.ACERO_A36_FU, P.ACERO_E, P.ACERO_DENSIDAD, (0.35, 0.35, 0.40))
+
+    mats["A325M"] = _crear(
+        "MAT_Pernos_ASTM_A325M", "NTC 4029 / ASTM A325M",
+        635.0, 825.0, P.ACERO_E, P.ACERO_DENSIDAD, (0.1, 0.1, 0.1))
+
+    mats["F1554"] = _crear(
+        "MAT_AnclajeF1554_Gr36", "ASTM F1554 Gr. 36",
+        250.0, 400.0, P.ACERO_E, P.ACERO_DENSIDAD, (0.1, 0.1, 0.1))
+
+    mats["Concreto21"] = _crear(
+        "MAT_Concreto_21MPa", "NTC / f'c = 21 MPa",
+        21.0, 0.0, P.CONCRETO_E, P.CONCRETO_DENSIDAD, (0.8, 0.8, 0.75))
+
+    log("Materiales creados: %s" % ", ".join(mats.keys()))
+    return mats
+
+
+# ==============================================================================
+# 5. EJES DE REPLANTEO (GRID)
+# ==============================================================================
+def crear_ejes(doc, grupo):
+    ejes_x = {"A": P.EJE_A_X, "B": P.EJE_B_X, "C": P.EJE_C_X}
+    for nombre, x in ejes_x.items():
+        p1 = App.Vector(x, -1500, 0)
+        p2 = App.Vector(x, P.EJES_Y[-1] + 1500, 0)
+        linea = Draft.make_wire([p1, p2])
+        linea.Label = "Eje_%s" % nombre
+        grupo.addObject(linea)
+
+    for i, y in enumerate(P.EJES_Y, start=1):
+        p1 = App.Vector(-1500, y, 0)
+        p2 = App.Vector(P.EJE_C_X + 1500, y, 0)
+        linea = Draft.make_wire([p1, p2])
+        linea.Label = "Eje_%d" % i
+        grupo.addObject(linea)
+    log("Grilla de ejes (A,B,C / 1-5) creada.")
+
+
+# ==============================================================================
+# 6. COLUMNAS (FASE II / PORTICOS)
+# ==============================================================================
+def crear_columnas(doc, grupo):
+    columnas = []
+    # --- Columnas perimetrales en Eje A y Eje C, para cada eje transversal ---
+    for i, y in enumerate(P.EJES_Y, start=1):
+        colA = make_h_column(doc, grupo, P.EJE_A_X, y, P.Z_BASE, P.Z_ALERO,
+                              "COL_PERIM_A%d" % i)
+        colC = make_h_column(doc, grupo, P.EJE_C_X, y, P.Z_BASE, P.Z_ALERO,
+                              "COL_PERIM_C%d" % i)
+        columnas += [colA, colC]
+
+    # --- Columna central doble (PTE 200x100x5 unidas -> caja 200x200 con tabique) ---
+    for i, y in enumerate(P.EJES_Y, start=1):
+        colB = make_tube_column(doc, grupo, P.EJE_B_X, y, P.Z_BASE, P.Z_CRESTA,
+                                 P.COL_CENTRAL_ANCHO, P.COL_CENTRAL_PROF,
+                                 P.COL_CENTRAL_T_NOM, "COL_CENTRAL_B%d" % i,
+                                 color=(0.5, 0.5, 0.85))
+        # Tabique central (alma interna) - representa la union longitudinal
+        # soldada tipo Flare-Bevel-Groove entre los dos PTE 200x100x5.
+        tabique = make_box_named(
+            doc, grupo, P.COL_CENTRAL_T_NOM, P.COL_CENTRAL_PROF - 2 * P.COL_CENTRAL_T_NOM,
+            P.Z_CRESTA - P.Z_BASE, P.EJE_B_X, y, P.Z_BASE,
+            "COL_CENTRAL_B%d_Tabique" % i, color=(0.85, 0.2, 0.2))
+        columnas += [colB, tabique]
+
+    log("Columnas perimetrales (H) y columna central doble (PTE hueca 200x200) creadas.")
+    return columnas
+
+
+# ==============================================================================
+# 7. CERCHAS TIPO WARREN ASIMETRICAS (GEOMETRIA SHED)
+# ==============================================================================
+def crear_cercha(doc, grupo, nombre, x0, x1, y, z0, z1, peralte, n_paneles):
+    """Genera una media-cercha Warren entre (x0,z0) y (x1,z1) sobre el eje Y=y."""
+    top_pts, bot_pts = [], []
+    for i in range(n_paneles + 1):
+        t = i / float(n_paneles)
+        xt = x0 + (x1 - x0) * t
+        zt = z0 + (z1 - z0) * t
+        top_pts.append((xt, y, zt))
+        bot_pts.append((xt, y, zt - peralte))
+
+    miembros = []
+    for i in range(n_paneles):
+        miembros.append(make_member(doc, grupo, top_pts[i], top_pts[i + 1],
+                                     P.CERCHA_CUERDA_ANCHO, P.CERCHA_CUERDA_ALTO,
+                                     "%s_CuerdaSup_%d" % (nombre, i + 1)))
+        miembros.append(make_member(doc, grupo, bot_pts[i], bot_pts[i + 1],
+                                     P.CERCHA_CUERDA_ANCHO, P.CERCHA_CUERDA_ALTO,
+                                     "%s_CuerdaInf_%d" % (nombre, i + 1)))
+    for i in range(n_paneles + 1):
+        miembros.append(make_member(doc, grupo, top_pts[i], bot_pts[i],
+                                     P.CERCHA_MONTANTE_LADO, P.CERCHA_MONTANTE_LADO,
+                                     "%s_Montante_%d" % (nombre, i + 1)))
+    for i in range(n_paneles):
+        if i % 2 == 0:
+            p1, p2 = bot_pts[i], top_pts[i + 1]
+        else:
+            p1, p2 = top_pts[i], bot_pts[i + 1]
+        miembros.append(make_member(doc, grupo, p1, p2,
+                                     P.CERCHA_DIAG_LADO, P.CERCHA_DIAG_LADO,
+                                     "%s_Diagonal_%d" % (nombre, i + 1),
+                                     color=(0.4, 0.6, 0.4)))
+    nodos_top = top_pts
+    nodos_bot = bot_pts
+    return miembros, nodos_top, nodos_bot
+
+
+def crear_cerchas(doc, grupo):
+    nodos = {"top_oeste": [], "top_este": []}
+    for i, y in enumerate(P.EJES_Y, start=1):
+        # Media cercha OESTE: Eje A (alero, Z_ALERO) -> Eje B (valle, Z_VALLE)
+        _, top_o, _ = crear_cercha(
+            doc, grupo, "CERCHA%d_Oeste" % i,
+            P.EJE_A_X, P.EJE_B_X, y, P.Z_ALERO, P.Z_VALLE,
+            P.CERCHA_PERALTE_ALMA, P.CERCHA_PANELES)
+        # Media cercha ESTE: Eje B (cresta monitor, Z_CRESTA) -> Eje C (alero, Z_ALERO)
+        _, top_e, _ = crear_cercha(
+            doc, grupo, "CERCHA%d_Este" % i,
+            P.EJE_B_X, P.EJE_C_X, y, P.Z_CRESTA, P.Z_ALERO,
+            P.CERCHA_PERALTE_ALMA, P.CERCHA_PANELES)
+        # Panel vertical del monitor (claristorio / louver de ventilacion)
+        make_member(doc, grupo, (P.EJE_B_X, y, P.Z_VALLE), (P.EJE_B_X, y, P.Z_CRESTA),
+                     60.0, 60.0, "MONITOR_Panel_Vertical_%d" % i, color=(0.3, 0.7, 0.9))
+        nodos["top_oeste"].append(top_o)
+        nodos["top_este"].append(top_e)
+    log("Cerchas Warren asimetricas (geometria Shed, 5 porticos) generadas.")
+    return nodos
+
+
+# ==============================================================================
+# 8. CORREAS Y VIGA COLECTORA (STRUT 160x40)
+# ==============================================================================
+def crear_correas(doc, grupo, nodos):
+    top_oeste = nodos["top_oeste"]  # lista por portico, cada uno lista de nodos
+    top_este = nodos["top_este"]
+    n_nodos_o = len(top_oeste[0])
+    n_nodos_e = len(top_este[0])
+
+    for k in range(n_nodos_o):
+        for i in range(len(P.EJES_Y) - 1):
+            p1 = top_oeste[i][k]
+            p2 = top_oeste[i + 1][k]
+            make_member(doc, grupo, p1, p2, P.CORREA_ANCHO, P.CORREA_ALTO,
+                        "CORREA_Oeste_N%d_T%d" % (k + 1, i + 1), color=(0.9, 0.7, 0.2))
+
+    for k in range(n_nodos_e):
+        for i in range(len(P.EJES_Y) - 1):
+            p1 = top_este[i][k]
+            p2 = top_este[i + 1][k]
+            make_member(doc, grupo, p1, p2, P.CORREA_ANCHO, P.CORREA_ALTO,
+                        "CORREA_Este_N%d_T%d" % (k + 1, i + 1), color=(0.9, 0.7, 0.2))
+
+    # Viga colectora (strut) uniendo cabezas de columna central en Eje B
+    for i in range(len(P.EJES_Y) - 1):
+        p1 = (P.EJE_B_X, P.EJES_Y[i], P.Z_CRESTA)
+        p2 = (P.EJE_B_X, P.EJES_Y[i + 1], P.Z_CRESTA)
+        make_member(doc, grupo, p1, p2, P.CORREA_ANCHO, P.CORREA_ALTO,
+                    "VIGA_COLECTORA_EjeB_T%d" % (i + 1), color=(0.85, 0.15, 0.15))
+    log("Correas (160x40) y viga colectora del Eje B generadas.")
+
+
+# ==============================================================================
+# 9. ARRIOSTRAMIENTO - CRUCES DE SAN ANDRES (TEMPLETES)
+# ==============================================================================
+def crear_arriostramiento(doc, grupo):
+    # Se colocan cruces en el primer y ultimo vano (Ejes 1-2 y 4-5),
+    # tanto en el plano de cubierta oeste como en el este, y en fachadas.
+    vanos = [(0, 1), (len(P.EJES_Y) - 2, len(P.EJES_Y) - 1)]
+
+    for idx, (i, j) in enumerate(vanos, start=1):
+        y1, y2 = P.EJES_Y[i], P.EJES_Y[j]
+        # Cruce en fachada Eje A (columnas perimetrales)
+        p1 = (P.EJE_A_X, y1, P.Z_BASE)
+        p2 = (P.EJE_A_X, y2, P.Z_ALERO)
+        p3 = (P.EJE_A_X, y1, P.Z_ALERO)
+        p4 = (P.EJE_A_X, y2, P.Z_BASE)
+        make_member(doc, grupo, p1, p2, P.TEMPLETE_DIAM, P.TEMPLETE_DIAM,
+                    "TEMPLETE_EjeA_V%d_D1" % idx, color=(0.2, 0.2, 0.2))
+        make_member(doc, grupo, p3, p4, P.TEMPLETE_DIAM, P.TEMPLETE_DIAM,
+                    "TEMPLETE_EjeA_V%d_D2" % idx, color=(0.2, 0.2, 0.2))
+        # Cruce en fachada Eje C
+        p1c = (P.EJE_C_X, y1, P.Z_BASE)
+        p2c = (P.EJE_C_X, y2, P.Z_ALERO)
+        p3c = (P.EJE_C_X, y1, P.Z_ALERO)
+        p4c = (P.EJE_C_X, y2, P.Z_BASE)
+        make_member(doc, grupo, p1c, p2c, P.TEMPLETE_DIAM, P.TEMPLETE_DIAM,
+                    "TEMPLETE_EjeC_V%d_D1" % idx, color=(0.2, 0.2, 0.2))
+        make_member(doc, grupo, p3c, p4c, P.TEMPLETE_DIAM, P.TEMPLETE_DIAM,
+                    "TEMPLETE_EjeC_V%d_D2" % idx, color=(0.2, 0.2, 0.2))
+        # Cruce horizontal en cubierta (plano del monitor, Eje B, cresta)
+        p1h = (P.EJE_A_X, y1, P.Z_ALERO)
+        p2h = (P.EJE_B_X, y2, P.Z_VALLE)
+        p3h = (P.EJE_A_X, y2, P.Z_ALERO)
+        p4h = (P.EJE_B_X, y1, P.Z_VALLE)
+        make_member(doc, grupo, p1h, p2h, P.TEMPLETE_DIAM, P.TEMPLETE_DIAM,
+                    "TEMPLETE_CubiertaOeste_V%d_D1" % idx, color=(0.2, 0.2, 0.2))
+        make_member(doc, grupo, p3h, p4h, P.TEMPLETE_DIAM, P.TEMPLETE_DIAM,
+                    "TEMPLETE_CubiertaOeste_V%d_D2" % idx, color=(0.2, 0.2, 0.2))
+    log("Arriostramiento en cruz de San Andres (templetes 1\") generado en vanos extremos.")
+
+
+# ==============================================================================
+# 10. PLACAS BASE Y PERNOS DE ANCLAJE
+# ==============================================================================
+def crear_placas_base(doc, grupo):
+    for i, y in enumerate(P.EJES_Y, start=1):
+        # Perimetrales
+        for eje_x, tag in [(P.EJE_A_X, "A"), (P.EJE_C_X, "C")]:
+            dx, dy, e = P.PLACA_BASE_PERIM
+            make_box_named(doc, grupo, dx, dy, e, eje_x, y, -e,
+                            "PLACA_BASE_%s%d" % (tag, i), color=(0.3, 0.3, 0.35))
+            for b in range(P.ANCLAJE_N_PERIM):
+                ang = b * (360.0 / P.ANCLAJE_N_PERIM)
+                ox = eje_x + (dx / 2.0 - 40) * math.cos(math.radians(ang))
+                oy = y + (dy / 2.0 - 40) * math.sin(math.radians(ang))
+                make_bolt(doc, grupo, ox, oy, -e - P.ANCLAJE_L_EMB,
+                          P.ANCLAJE_DIAM, P.ANCLAJE_L_EMB,
+                          "ANCLAJE_%s%d_%d" % (tag, i, b + 1))
+        # Central
+        dxb, dyb, eb = P.PLACA_BASE_CENTRAL
+        make_box_named(doc, grupo, dxb, dyb, eb, P.EJE_B_X, y, -eb,
+                        "PLACA_BASE_B%d" % i, color=(0.3, 0.3, 0.35))
+        for b in range(P.ANCLAJE_N_CENTRAL):
+            ang = b * (360.0 / P.ANCLAJE_N_CENTRAL)
+            ox = P.EJE_B_X + (dxb / 2.0 - 50) * math.cos(math.radians(ang))
+            oy = y + (dyb / 2.0 - 50) * math.sin(math.radians(ang))
+            make_bolt(doc, grupo, ox, oy, -eb - P.ANCLAJE_L_EMB,
+                      P.ANCLAJE_DIAM, P.ANCLAJE_L_EMB, "ANCLAJE_B%d_%d" % (i, b + 1))
+    log("Placas base y pernos de anclaje (ASTM F1554) generados.")
+
+
+# ==============================================================================
+# 11. CIMENTACION (ZAPATAS + PEDESTALES)
+# ==============================================================================
+def crear_cimentacion(doc, grupo):
+    for i, y in enumerate(P.EJES_Y, start=1):
+        for eje_x, tag in [(P.EJE_A_X, "A"), (P.EJE_C_X, "C")]:
+            bx, by, h = P.ZAPATA_PERIM
+            z_top_zapata = P.DF_DESPLANTE
+            make_box_named(doc, grupo, bx, by, h, eje_x, y, z_top_zapata,
+                            "ZAPATA_%s%d" % (tag, i), color=(0.75, 0.72, 0.65))
+            ppx, ppy = P.PEDESTAL_PERIM
+            # Pedestal: desde el tope de zapata hasta Z=0.00
+            h_pedestal = 0.0 - (z_top_zapata + h)
+            if h_pedestal > 0:
+                make_box_named(doc, grupo, ppx, ppy, h_pedestal, eje_x, y, z_top_zapata + h,
+                                "PEDESTAL_%s%d" % (tag, i), color=(0.65, 0.62, 0.55))
+
+        bxc, byc, hc = P.ZAPATA_CENTRAL
+        make_box_named(doc, grupo, bxc, byc, hc, P.EJE_B_X, y, P.DF_DESPLANTE,
+                        "ZAPATA_B%d" % i, color=(0.75, 0.72, 0.65))
+        pcx, pcy = P.PEDESTAL_CENTRAL
+        h_pedestal_c = 0.0 - (P.DF_DESPLANTE + hc)
+        if h_pedestal_c > 0:
+            make_box_named(doc, grupo, pcx, pcy, h_pedestal_c, P.EJE_B_X, y,
+                            P.DF_DESPLANTE + hc, "PEDESTAL_B%d" % i, color=(0.65, 0.62, 0.55))
+    log("Cimentacion (zapatas aisladas + pedestales) generada. Df = -1.20 m, f'c = 21 MPa.")
+
+
+# ==============================================================================
+# 12. TORNILLERIA ESTRUCTURAL EN NUDOS DE CERCHA (ASTM A325M)
+# ==============================================================================
+def crear_tornilleria(doc, grupo, nodos):
+    contador = 0
+    for tipo in ("top_oeste", "top_este"):
+        for portico in nodos[tipo]:
+            for (x, y, z) in portico:
+                for b in range(P.PERNOS_POR_NUDO):
+                    offx = (-1) ** b * 15.0
+                    offy = (-1) ** (b // 2) * 15.0
+                    make_bolt(doc, grupo, x + offx, y + offy, z - P.PERNO_A325_L / 2.0,
+                              P.PERNO_A325_DIAM, P.PERNO_A325_L,
+                              "PERNO_A325_%04d" % contador)
+                    contador += 1
+    log("Tornilleria estructural de nudos generada: %d pernos ASTM A325M (3/4\")." % contador)
+
+
+# ==============================================================================
+# 13. RECUBRIMIENTOS ANTICORROSIVOS (CODIFICACION VISUAL / METADATA)
+# ==============================================================================
+def aplicar_recubrimientos(doc, grupo_columnas, grupo_cerchas):
+    """No modela espesores fisicos de pintura (irrelevante a escala de taller);
+    codifica visualmente el sistema: imprimante rico en zinc + poliuretano
+    alifatico, y marca zonas de enmascaramiento cerca de soldaduras de campo."""
+    info = doc.addObject("App::FeaturePython", "ESPEC_Recubrimiento_Anticorrosivo")
+    info.addProperty("App::PropertyString", "Preparacion", "Recubrimiento")
+    info.addProperty("App::PropertyString", "Imprimante", "Recubrimiento")
+    info.addProperty("App::PropertyString", "Acabado", "Recubrimiento")
+    info.addProperty("App::PropertyString", "ZonasProhibidas", "Recubrimiento")
+    info.Preparacion = "Chorro abrasivo SSPC-SP6 (Grado Comercial) o superior"
+    info.Imprimante = "Epoxico rico en zinc, DFT minimo 3.0 mils"
+    info.Acabado = "Poliuretano alifatico resistente UV, DFT 2.0 mils"
+    info.ZonasProhibidas = ("Superficies de deslizamiento critico (salvo Clase B, u>=0.50); "
+                             "50 mm alrededor de soldaduras de campo")
+    log("Especificacion de recubrimiento anticorrosivo registrada (FASE XIII).")
+    return info
+
+
+# ==============================================================================
+# 14. ANALISIS FEM (CalculiX)
+# ==============================================================================
+def crear_analisis_fem(doc, grupo_padre, columnas, materiales):
+    if not FEM_OK:
+        warn("Modulo FEM no disponible en esta instalacion de FreeCAD. "
+             "Se omite la creacion del analisis (Fases de calculo deben hacerse manualmente).")
+        return None
+
+    try:
+        analisis = ObjectsFem.makeAnalysis(doc, "Analisis_FEM_Bodega")
+        grupo_padre.addObject(analisis)
+
+        solver = ObjectsFem.makeSolverCalculixCcxTools(doc, "SolverCcxTools")
+        solver.GeometricalNonlinearity = "linear"
+        solver.ThermoMechSteadyState = False
+        solver.MatrixSolverType = "default"
+        solver.IterationsControlParameterTimeUse = False
+        analisis.addObject(solver)
+
+        # --- Material estructural (acero A500 para el compuesto principal) ---
+        mat_obj = ObjectsFem.makeMaterialSolid(doc, "AceroEstructural_A500")
+        mat = mat_obj.Material
+        mat["Name"] = "Structural Steel A500 Gr C (custom)"
+        mat["YoungsModulus"] = "%.0f MPa" % P.ACERO_E
+        mat["PoissonRatio"] = "0.30"
+        mat["Density"] = "%.0f kg/m^3" % P.ACERO_DENSIDAD
+        mat_obj.Material = mat
+        # Vincular el material a todas las columnas centrales/perimetrales validas
+        refs = [c for c in columnas if c is not None]
+        if refs:
+            mat_obj.References = [(r, "") for r in refs[:1]]  # referencia minima segura
+        analisis.addObject(mat_obj)
+
+        # --- Restriccion de empotramiento en la base de columnas ---
+        fijo = ObjectsFem.makeConstraintFixed(doc, "Empotramiento_Bases")
+        analisis.addObject(fijo)
+
+        # --- Peso propio ---
+        gravedad = ObjectsFem.makeConstraintSelfWeight(doc, "PesoPropio")
+        gravedad.Gravity_z = -1.0
+        analisis.addObject(gravedad)
+
+        # --- Carga de viento (presion equivalente sobre cubierta, valor referencial) ---
+        viento = ObjectsFem.makeConstraintPressure(doc, "PresionViento_Cubierta")
+        viento.Reversed = True
+        viento.Pressure = 0.75  # kPa, VALOR REFERENCIAL - verificar con NSR-10 Titulo B
+        analisis.addObject(viento)
+
+        # --- Malla (Gmsh) sobre el compuesto de la estructura ---
+        malla = ObjectsFem.makeMeshGmsh(doc, "Malla_Bodega")
+        malla.CharacteristicLengthMax = 300.0
+        malla.CharacteristicLengthMin = 10.0
+        malla.ElementOrder = "1st"
+        analisis.addObject(malla)
+
+        log("Contenedor de Analisis FEM creado (CalculiX): malla, material, "
+            "empotramiento, peso propio y presion de viento referencial. "
+            "DEBE asignarse la geometria/superficies definitivas y verificar "
+            "cargas mayoradas (LRFD) con el calculista antes de resolver.")
+        return analisis
+    except Exception as e:
+        warn("No se pudo completar la configuracion FEM automaticamente: %s" % str(e))
+        return None
+
+
+# ==============================================================================
+# 15. PLANOS TECHDRAW (PLANTA, ELEVACIONES, DETALLE Y BOM)
+# ==============================================================================
+CUADRO_MATERIALES = [
+    ("Columna Central (Fuste)", "PTE Doble ASTM A500 Gr.C (Fy=315MPa)", "200x200(2x100x5mm)", "1 Ud. L=8.30m"),
+    ("Columnas Perimetrales", "Perfil H ASTM A572 Gr.50", "IPE-300 aprox.", "2 Uds. L=6.00m"),
+    ("Cuerdas de Cercha", "PTE Rectangular ASTM A500 Gr.C", "150x100x5mm", "4 tramos ~11.5m"),
+    ("Diagonales/Montantes", "PTE Cuadrado ASTM A500 Gr.C", "80x80x4 a 100x100x4mm", "Variable Warren"),
+    ("Platinas/Gussets", "ASTM A572 Gr.50", "9.5mm a 16mm esp.", "Nudos maestros"),
+    ("Tornilleria Estructural", "ASTM A325M (NTC 4029)", "3/4\" o 7/8\"", "4-8 por nudo"),
+    ("Placa Base Central", "ASTM A36/A572", "400x400x25mm", "1 Ud. por columna B"),
+    ("Pernos de Anclaje", "ASTM F1554 Gr.36", "1\" x 600mm emb.", "4-6 por placa"),
+    ("Concreto Cimentacion", "f'c=21MPa (NTC)", "Zapatas 1.8x1.8x0.4m", "Perimetrales"),
+    ("Recubrimiento", "Epoxico Zinc + Poliuretano", "3.0+2.0 mils DFT", "100% perfiles"),
+]
+
+
+def crear_planos(doc, grupo):
+    if not TECHDRAW_OK:
+        warn("Modulo TechDraw no disponible. Se omite la generacion de planos automaticos; "
+             "puede generarlos manualmente desde el banco de trabajo Drawing/TechDraw.")
+        return
+
+    plantilla = None
+    posibles = []
+    try:
+        recurso = App.getResourceDir()
+        posibles = [
+            os.path.join(recurso, "Mod", "TechDraw", "Templates", "A1_Landscape.svg"),
+            os.path.join(recurso, "Mod", "Drawing", "Templates", "A1_Landscape.svg"),
+        ]
+    except Exception:
+        pass
+    for p in posibles:
+        if os.path.exists(p):
+            plantilla = p
+            break
+
+    try:
+        page = doc.addObject("TechDraw::DrawPage", "Plano_General_Bodega")
+        if plantilla:
+            tpl = doc.addObject("TechDraw::DrawSVGTemplate", "Plantilla_A1")
+            tpl.Template = plantilla
+            page.Template = tpl
+        grupo.addObject(page)
+
+        # Cajetin / rotulo con datos del proyecto (texto de anotacion)
+        rotulo = doc.addObject("TechDraw::DrawViewAnnotation", "Cajetin_Datos")
+        rotulo.Text = [
+            "PROYECTO: %s" % PROYECTO["nombre"],
+            "AUTOR: %s" % PROYECTO["autor"],
+            "PROGRAMA: %s" % PROYECTO["programa"],
+            "NORMATIVA: %s" % PROYECTO["norma"],
+            "",
+            "*** %s ***" % PROYECTO["descargo"],
+        ]
+        rotulo.X = 20
+        rotulo.Y = 20
+        page.addView(rotulo)
+
+        # Cuadro de materiales / BOM como anotacion tabulada simple
+        bom = doc.addObject("TechDraw::DrawViewAnnotation", "Cuadro_Materiales_BOM")
+        lineas = ["CUADRO DE MATERIALES (BOM - LOD 400)",
+                  "%-26s %-32s %-22s %-16s" % ("ELEMENTO", "MATERIAL", "DIMENSION", "CANTIDAD")]
+        for fila in CUADRO_MATERIALES:
+            lineas.append("%-26s %-32s %-22s %-16s" % fila)
+        bom.Text = lineas
+        bom.X = 20
+        bom.Y = 120
+        page.addView(bom)
+
+        log("Pagina de plano 'Plano_General_Bodega' creada con cajetin y BOM. "
+            "Anada vistas de proyeccion (DrawViewPart) sobre los grupos 3D segun "
+            "necesite (planta, elevaciones, detalle de nudo maestro Eje B).")
+
+    except Exception as e:
+        warn("No se pudo crear la pagina TechDraw automaticamente: %s" % str(e))
+
+
+# ==============================================================================
+# 16. FUNCION PRINCIPAL
+# ==============================================================================
+def main():
+    log("=" * 70)
+    log("INICIANDO MODELADO BIM/FEM - %s" % PROYECTO["nombre"])
+    log("AUTOR: %s | PROGRAMA: %s" % (PROYECTO["autor"], PROYECTO["programa"]))
+    log("*** %s ***" % PROYECTO["descargo"])
+    log("=" * 70)
+
+    doc = App.newDocument(NOMBRE_DOC)
+    doc.Comment = PROYECTO["descargo"]
+    doc.CreatedBy = PROYECTO["autor"]
+    doc.License = "Uso interno - Bosquejo preliminar"
+
+    grupos = crear_grupos(doc)
+
+    materiales = crear_materiales(doc, grupos["materiales"])
+    crear_ejes(doc, grupos["ejes"])
+    columnas = crear_columnas(doc, grupos["columnas"])
+    nodos = crear_cerchas(doc, grupos["cerchas"])
+    crear_correas(doc, grupos["correas"], nodos)
+    crear_arriostramiento(doc, grupos["arriostramiento"])
+    crear_placas_base(doc, grupos["placas_base"])
+    crear_cimentacion(doc, grupos["cimentacion"])
+    crear_tornilleria(doc, grupos["tornilleria"], nodos)
+    aplicar_recubrimientos(doc, grupos["columnas"], grupos["cerchas"])
+
+    doc.recompute()
+
+    crear_analisis_fem(doc, grupos["fem"], columnas, materiales)
+    crear_planos(doc, grupos["planos"])
+
+    doc.recompute()
+
+    try:
+        os.makedirs(os.path.dirname(RUTA_SALIDA), exist_ok=True)
+        doc.saveAs(RUTA_SALIDA)
+        log("Documento guardado en: %s" % RUTA_SALIDA)
+    except Exception as e:
+        warn("No se pudo guardar automaticamente el documento (%s). "
+             "Guardelo manualmente con Archivo > Guardar como." % str(e))
+
+    log("=" * 70)
+    log("MODELADO COMPLETADO.")
+    log("RECUERDE: %s" % PROYECTO["descargo"])
+    log("=" * 70)
+
+    try:
+        import FreeCADGui
+        FreeCADGui.ActiveDocument.ActiveView.viewIsometric()
+        FreeCADGui.SendMsgToActiveView("ViewFit")
+    except Exception:
+        pass
+
+    return doc
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,132 @@
+==========================================================================================
+  MA-09  PLAN DE FASES DE MONTAJE – BODEGA SHED 23×23 m
+  BOSQUEJO – NO ES DOCUMENTO OFICIAL. Requiere verificación de Ingeniero Estructural certificado.
+==========================================================================================
+
+  ──────────────────────────────────────────────────────────────────────
+  F-01  REPLANTEO TOPOGRÁFICO Y EXCAVACIONES
+  Duración estimada: 3 días
+  ──────────────────────────────────────────────────────────────────────
+    • Replanteo con Estación Total de todos los ejes (A, B, C) y pórticos (1-5)
+    • Verificación de cotas Z=0.00 m referencia
+    • Excavación zapatas perimetrales: 1.8×1.8 m Prof. 1.2+0.4=1.6 m
+    • Excavación zapatas centrales: 2.5×2.5 m Prof. 1.2+0.5=1.7 m
+    • Excavación zanjas vigas de amarre primarias (300×600) y secundarias (300×400)
+  ⚙ CONTROL: Verificar Df=1.2 m estrato firme. Acta geotécnica.
+
+  ──────────────────────────────────────────────────────────────────────
+  F-02  ARMADURA Y VACIADO DE CIMENTACIÓN
+  Duración estimada: 5 días
+  ──────────────────────────────────────────────────────────────────────
+    • Armar parrilla inferior zapatas: barras No.5 bidirecional
+    • Instalar estribos No.3@150 mm en vigas de amarre
+    • PRE-EMBEBER pernos de anclaje ASTM F1554 con plantilla verificada
+    • Verificar posición pernos: tolerancia ±3 mm con plantilla fijada
+    • Vaciado concreto f'c=21 MPa – cimentación completa
+    • Curado mínimo 7 días (manta húmeda o compuesto de curado)
+  ⚙ CONTROL: CWI verifica posición pernos antes de vaciado. Ensayo cilindros concreto.
+
+  ──────────────────────────────────────────────────────────────────────
+  F-03  PEDESTALES Y NIVELACIÓN DE PLACAS BASE (GROUT)
+  Duración estimada: 3 días
+  ──────────────────────────────────────────────────────────────────────
+    • Vaciado pedestales 500×500×500 mm sobre zapatas curadas
+    • Instalación de grout nivelante bajo placas base (espesor 20-30 mm)
+    • Nivelación fina de placas base con nivel de precisión
+    • Apertura de agujeros holgados en placas base para pernos embebidos
+    • Verificar nivel Z=0.000 m en toda la cuadrícula (tolerancia ±1.5 mm)
+  ⚙ CONTROL: Topógrafo verifica nivelación con nivel de burbuja de alta precisión.
+
+  ──────────────────────────────────────────────────────────────────────
+  F-04  IZAJE Y MONTAJE COLUMNAS PERIMETRALES
+  Duración estimada: 2 días
+  ──────────────────────────────────────────────────────────────────────
+    • Izado de columnas PTE Doble 200×100×5 (Ejes A y C)
+    • Apuntalado provisional con tornapuntas en dos direcciones
+    • Aplomado con teodolito: tolerancia L/500 = ±10 mm en alero
+    • Fijación provisional: pernos manuales sin torque final
+    • Soldar arandelas de ajuste F844 a placa base una vez aplomada
+  ⚙ CONTROL: Teodolito en dos posiciones. CWI supervisa soldadura arandelas.
+
+  ──────────────────────────────────────────────────────────────────────
+  F-05  IZAJE Y MONTAJE COLUMNAS CENTRALES (EJE B)
+  Duración estimada: 2 días
+  ──────────────────────────────────────────────────────────────────────
+    • Izado columnas PTE Doble 200×100×5 centrales (Eje B)
+    • CRÍTICO: aplomado eje central con Estación Total antes de soldar
+    • Tolerancia central: L/500 = ±15.5 mm en cabeza (h=7.75 m)
+    • Apuntalado provisional en dos planos
+    • Verificar perpendicularidad entre ejes A-B y B-C
+  ⚙ CONTROL: Estación Total con prisma. Acta de aplomado firmada por Ingeniero.
+
+  ──────────────────────────────────────────────────────────────────────
+  F-06  IZAJE CERCHAS (MÓDULOS 11.5 M)
+  Duración estimada: 4 días
+  ──────────────────────────────────────────────────────────────────────
+    • PROHIBIDO izar cercha desde punto único. Usar spreader bar con 3 puntos.
+    • Eslingas ancladas exclusivamente en nudos de cercha
+    • Secuencia: Izar primero cerchas extremas (Pórticos 1 y 5)
+    • Instalar puntales provisionales inter-cerchas inmediatamente después
+    • Verificar nivelación del cordón inferior antes de pernado definitivo
+    • Torque pernos A325M: Turn-of-Nut o DTI después de nivelación final
+  ⚙ CONTROL: CWI controla posición nudos y torque pernos (DTI o giro tuerca).
+
+  ──────────────────────────────────────────────────────────────────────
+  F-07  INSTALACIÓN PUNTALES LONGITUDINALES Y ARRIOSTRAMIENTOS
+  Duración estimada: 2 días
+  ──────────────────────────────────────────────────────────────────────
+    • Instalar puntales PTE 160×40×4 entre pórticos (conexión exacta en nudo)
+    • Soldar gussets pre-fabricados. Perno campo en puntales
+    • Instalar Cruces de San Andrés (varillas ⌀1") con tensores
+    • Pre-tensado de varillas con tensores mecánicos (turnbuckles)
+    • Verificar planeidad de toda la estructura después de pre-tensado
+  ⚙ CONTROL: Nivel óptico en toda la longitud de 23 m. Tensión mínima visible.',
+
+  ──────────────────────────────────────────────────────────────────────
+  F-08  INSTALACIÓN CORREAS DE CUBIERTA
+  Duración estimada: 2 días
+  ──────────────────────────────────────────────────────────────────────
+    • Instalar correas C/Z galvanizadas sep. 1500 mm sobre cordón superior
+    • Fijación con clips soldados o pernados al cordón superior
+    • Verificar alineación y pendiente de las correas (10% mínimo)
+    • Instalar correas de valle en Eje B (canaleta interna)
+  ⚙ CONTROL: Nivel de hilo cada 5 correas. Pendiente verificada con clinómetro.
+
+  ──────────────────────────────────────────────────────────────────────
+  F-09  INSTALACIÓN TEJA Y SISTEMA DE DRENAJE
+  Duración estimada: 3 días
+  ──────────────────────────────────────────────────────────────────────
+    • Instalar teja termoacústica sobre correas galvanizadas
+    • Fijación con tornillo autoperforante + arandela EPDM (cada 1500 mm)
+    • Instalar canaleta en valle Eje B (drenaje primario)
+    • Instalar bajantes en esquinas (caudal calculado para 60 mm/h)
+    • Verificar estanqueidad con rociado de agua antes de cierre
+  ⚙ CONTROL: Inspector de obra verifica superposición teja y sellado de traslapos.
+
+  ──────────────────────────────────────────────────────────────────────
+  F-10  CERRAMIENTOS, PASARELA Y ACABADOS FINALES
+  Duración estimada: 3 días
+  ──────────────────────────────────────────────────────────────────────
+    • Instalar parales PTE 150×50×3 para portones persiana
+    • Instalar marcos y lamas de persiana metálica (ventilación pasiva)
+    • Montar pasarela: vigas 160×40 + parales 40×40 + tramex electrosoldado
+    • Instalar malla eslabonada como barandal perimetral pasarela
+    • Aplicar anticorrosivo final (zonas de campo no pintadas en taller)
+  ⚙ CONTROL: Inspección visual soldaduras campo. Prueba de carga pasarela 2.5 kPa.',
+
+  ──────────────────────────────────────────────────────────────────────
+  F-11  INSPECCIÓN FINAL QA/QC Y ENTREGA
+  Duración estimada: 2 días
+  ──────────────────────────────────────────────────────────────────────
+    • Ensayos No Destructivos (END): UT 100% soldaduras CJP tracción
+    • MT 25% pórticos perimetrales / MT 100% zona k y SDC
+    • Verificación torque final pernos A325M (10% muestra aleatoria)
+    • Revisión de plomada final con Estación Total (acta de aplome)
+    • Prueba de carga estática: cubierta con sacos 1.0 kPa (no sísmico)
+    • Entrega de As-Built BIM, memorias, protocolos END y certificados
+  ⚙ CONTROL: Ingeniero Estructural firmante revisa y aprueba toda la documentación.
+
+==========================================================================================
+  DURACIÓN TOTAL ESTIMADA: 31 días hábiles
+  (excluyendo esperas de materiales, lluvias y festivos)
+==========================================================================================

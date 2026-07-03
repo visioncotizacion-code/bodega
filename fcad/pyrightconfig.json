@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/pyright/main/packages/pyright/dist/schemas/pyrightconfig.schema.json",
+  "include": ["."],
+  "exclude": ["_patch_*.py"],
+  "stubPath": "typings",
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "off",
+  "useLibraryCodeForTypes": true,
+  "reportMissingModuleSource": "none",
+  "reportMissingImports": "none",
+  "reportMissingTypeStubs": "none",
+  "reportUndefinedVariable": "none",
+  "reportGeneralTypeIssues": "none",
+  "extraPaths": ["typings"]
+}

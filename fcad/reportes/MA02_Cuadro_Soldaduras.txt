@@ -1,0 +1,47 @@
+==================================================================================================================================
+  MA-02  CUADRO DE SOLDADURAS – AWS D1.1 / D1.8 / NSR-10 F.2.13
+  BOSQUEJO – NO ES DOCUMENTO OFICIAL. Requiere verificación de Ingeniero Estructural certificado.
+==================================================================================================================================
+ID      UNIÓN                                       TIPO                                    PROCESO     ELECTRODO     TAMAÑO                  NDT                     CLASE
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+SW-01   Columna Doble – Junta longitudinal tubo A↔B  Flare-Bevel Groove (Bisel Acampanado continuo)  SMAW / FCAW  E7018 / E70T-1  t_efectiva ≥ 5/16" (7.9 mm)  UT 100% + MT 100%       SDC – Demanda Crítica (AWS D1.8)
+       NOTAS: Continua – PROHIBIDA intermitente. Precalentamiento T>10°C. CVN≥27J@-29°C
+
+SW-02   Cuerda Inferior Cercha – Empalme longitudinal de taller  CJP – Complete Joint Penetration (Ranura V)  SMAW / GMAW  E7018 / ER70S-6  Penetración completa    UT 100%                 SDC – Demanda Crítica
+       NOTAS: Ensayo radiografía o UT antes de montaje. Limpieza de raíz.
+
+SW-03   Gusset (Cartela) a Columna Doble – Conexión nodo maestro  Filete perimetral continuo (4 lados del gusset)  SMAW / FCAW  E7018 / E70T-1  6 mm (a ≥ 3 mm; calculado: 5–6 mm por block shear)  MT 100% zona k / MT 25% resto  SDC – Alta demanda
+       NOTAS: Bisel en esquinas de cartela r≥10 mm. Sin entalladuras.
+
+SW-04   Cuerda Superior a Nodo (boca de pescado)    Filete completo en contacto (soldadura en bisel acampanado)  SMAW / FCAW  E7018 / E70T-5  t_pared = 3 mm → filete 3 mm mín.  MT 25%                  No-SDC – Alta inspección
+       NOTAS: Corte CNC/Láser para precisión ≤0.5 mm en boca de pescado
+
+SW-05   Diagonales/Montantes a Cuerdas (nodo Pratt)  Filete perimetral boca de pescado       SMAW / FCAW  E7018 / E70T-1  t_pared = 2.5 mm → filete 2.5–3 mm  VT 100% (visual)        No-SDC
+       NOTAS: Ejes neutros convergentes en nudo. Tolerancia ±1 mm en boca de pescado
+
+SW-06   Puntal Longitudinal a Cercha (conexión T – PTE a PTE)  Filete completo perimetral              SMAW        E7018         4 mm (dimensión mayor: 160 mm → t=4 mm → filete≥4 mm)  MT 25%                  No-SDC
+       NOTAS: Conexión exacta en nudo. Verificar fluencia local pared (φ=0.95)
+
+SW-07   Placa Base a Columna Doble (taller)         CJP – Ranura en K o V en cuatro lados   SMAW        E7018         Penetración completa    UT 100% + MT 100%       SDC – Alta demanda (Momento + Axial)
+       NOTAS: Placa base ASTM A572 Gr.50. Inspección final antes de despacho
+
+SW-08   Arandela de Ajuste a Placa Base (campo)     Filete continuo                         SMAW        E7018         8 mm (según espesor arandela F844)  VT 100%                 No-SDC – Campo (Field Weld)
+       NOTAS: Solo después de aplomar columna con Estación Total. Sin pintura 50 mm
+
+SW-09   Correa C/Z a Cordón Superior Cercha (clip soldado)  Filete en dos lados del clip            SMAW / GMAW  E6013 / ER70S-6  3 mm                    VT 100%                 Secundaria
+       NOTAS: Clip galvanizado. Verificar compatibilidad metalúrgica soldadura/zinc
+
+SW-10   Parales pasarela a Viga de Amarre           Filete en 4 lados del paral 40×40       SMAW        E6013         3 mm                    VT 100%                 Secundaria
+       NOTAS: Paral opcional desmontable: platina pernada si se requiere acceso
+
+
+════════════════════════════════════════════════════════════════════════════════
+  CÁLCULO DE FILETES TÍPICOS (AISC 360 J2.4 – Fexx=480 MPa)
+════════════════════════════════════════════════════════════════════════════════
+  t_pieza=  2.5 mm  →  w_min=3.0 mm  |  w_max=3.0 mm  |  φRn=458.1 N/mm
+  t_pieza=  3.0 mm  →  w_min=3.0 mm  |  w_max=3.0 mm  |  φRn=458.1 N/mm
+  t_pieza=  4.0 mm  →  w_min=3.0 mm  |  w_max=3.0 mm  |  φRn=458.1 N/mm
+  t_pieza=  5.0 mm  →  w_min=3.0 mm  |  w_max=3.4 mm  |  φRn=458.1 N/mm
+  t_pieza=  9.5 mm  →  w_min=4.0 mm  |  w_max=7.9 mm  |  φRn=610.8 N/mm
+  t_pieza= 16.0 mm  →  w_min=5.0 mm  |  w_max=14.4 mm  |  φRn=763.6 N/mm
+==================================================================================================================================

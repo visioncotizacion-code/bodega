@@ -1,0 +1,89 @@
+# -*- coding: utf-8 -*-
+"""
+MACRO MAESTRO LOD 500 - Bodega Industrial Shed 23x23m
+Autor: Ing. Angel Torres
+
+Secuencia de ejecucion:
+  1. Ejecuta 01_BIM_Geometria.py  -> genera el modelo BIM completo con Pasarela
+  2. Ejecuta 04_TechDraw_Planos.py -> genera el cuadernillo de 6 paginas A2
+
+Uso: Abrir FreeCAD con GUI y ejecutar este macro desde
+     Macro > Ejecutar Macro...
+"""
+import os
+import sys
+
+FCAD_DIR = "/home/brahian/Escritorio/bodega juan/fcad"
+if FCAD_DIR not in sys.path:
+    sys.path.insert(0, FCAD_DIR)
+
+import FreeCAD as App
+
+print("=" * 60)
+print("MACRO MAESTRO LOD 500 - INICIO")
+print("=" * 60)
+
+# ─── PASO 1: Modelo BIM (Geometría + Pasarela) ───────────────────────────────
+print("\n[PASO 1] Generando modelo BIM LOD 500 con Pasarela...")
+try:
+    # Recargar para que el estado de data_cruda sea fresco
+    if "BIM_Geometria_mod" in sys.modules:
+        del sys.modules["BIM_Geometria_mod"]
+
+    # Ejecutar directamente el archivo con exec para evitar conflictos de módulo
+    bim_file = os.path.join(FCAD_DIR, "01_BIM_Geometria.py")
+    with open(bim_file, "r", encoding="utf-8") as f:
+        codigo_bim = f.read()
+    
+    bim_globals = {"__name__": "__main__", "__file__": bim_file}
+    exec(compile(codigo_bim, bim_file, "exec"), bim_globals)
+    print("[PASO 1] OK: Modelo BIM generado.")
+except Exception as e:
+    import traceback
+    print(f"[PASO 1] ERROR: {e}")
+    traceback.print_exc()
+
+# ─── PASO 2: Cuadernillo de Planos TechDraw ──────────────────────────────────
+print("\n[PASO 2] Generando Cuadernillo de Planos A2 (6 páginas)...")
+if not App.GuiUp:
+    print("[PASO 2] OMITIDO: FreeCAD se ejecuto en modo headless (sin GUI). "
+          "Para generar los planos TechDraw, ejecuta FreeCAD con GUI.")
+else:
+    try:
+        td_file = os.path.join(FCAD_DIR, "04_TechDraw_Planos.py")
+        with open(td_file, "r", encoding="utf-8") as f:
+            codigo_td = f.read()
+        
+        td_globals = {"__name__": "__main__", "__file__": td_file}
+        exec(compile(codigo_td, td_file, "exec"), td_globals)
+        
+        # Invocar la función principal con el documento activo
+        generar_fn = td_globals.get("generar_planos_techdraw")
+        if generar_fn:
+            doc_activo = App.activeDocument()
+            doc_name = doc_activo.Name if doc_activo else "Bodega_Shed_BIM_LOD500"
+            generar_fn(doc_name)
+            print("[PASO 2] OK: Cuadernillo de Planos generado.")
+        else:
+            print("[PASO 2] WARN: No se encontró la función generar_planos_techdraw.")
+    except Exception as e:
+        import traceback
+        print(f"[PASO 2] ERROR: {e}")
+        traceback.print_exc()
+
+# ─── RESUMEN FINAL ────────────────────────────────────────────────────────────
+print("\n" + "=" * 60)
+print("RESUMEN DE ARCHIVOS GENERADOS:")
+archivos_salida = [
+    ("BIM Model",       os.path.join(FCAD_DIR, "Bodega_Shed_BIM_LOD500.FCStd")),
+    ("Datos JSON",      os.path.join(FCAD_DIR, "bodega_datos.json")),
+    ("Memoria Calc.",   os.path.join(FCAD_DIR, "BODEGA_SHED_Memoria_Calculo.pdf")),
+    ("Planos A2 PDF",   os.path.join(FCAD_DIR, "BODEGA_SHED_Planos_Detalle.pdf")),
+]
+for desc, ruta in archivos_salida:
+    existe = os.path.exists(ruta)
+    tam = os.path.getsize(ruta) / 1024 if existe else 0
+    estado = f"OK ({tam:.1f} KB)" if existe else "PENDIENTE"
+    print(f"  [{estado:^20s}] {desc}: {os.path.basename(ruta)}")
+print("=" * 60)
+print("MACRO MAESTRO LOD 500 - FIN")

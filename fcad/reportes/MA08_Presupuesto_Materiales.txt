@@ -1,0 +1,25 @@
+====================================================================================================
+  MA-08  PRESUPUESTO ESTIMADO DE MATERIALES
+  Precios referencia en COP. Actualizar con cotizaciones de mercado.
+  BOSQUEJO – NO ES DOCUMENTO OFICIAL. Requiere verificación de Ingeniero Estructural certificado.
+====================================================================================================
+ #  Descripción                          Categoría                                      Cant.(kg/m³)    Precio COP       Total COP
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ 1  Columnas PTE Doble                   PTE ASTM A500 Gr.C (perfilería)                     3,767.0         4,200      15,821,355
+ 2  Cuerdas Cerchas                      PTE ASTM A500 Gr.C (perfilería)                     1,146.5         4,200       4,815,285
+ 3  Celosía (diag+mont)                  PTE ASTM A500 Gr.C (perfilería)                       412.6         4,200       1,732,903
+ 4  Puntales Long.                       PTE ASTM A500 Gr.C (perfilería)                     1,551.9         4,200       6,518,129
+ 5  Platinas/Gussets A572                Acero Laminado ASTM A572 Gr.50 (platinas)           1,031.7         4,500       4,642,662
+ 6  Pernos A325M                         Pernos ASTM A325M (tornillería)                        30.0        12,000         360,000
+ 7  Anclajes F1554                       Pernos Anclaje ASTM F1554 Gr.55                        56.2        14,000         787,500
+ 8  Arriostramientos varilla             Varilla arriostramiento ASTM A36                       96.0         3,800         364,800
+ 9  Concreto cimentación                 Concreto f'c=21 MPa (m³ ≈ 2400 kg)                     59.4       450,000      26,748,000
+10  Acero refuerzo A706                  Acero Refuerzo ASTM A706                            4,755.2         3,900      18,545,280
+11  Correas C/Z Galv.                    Correas C/Z galvanizadas                            3,450.0         5,200      17,940,000
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+TOTAL MATERIALES (COP)                                                                             98,275,914
+TOTAL MATERIALES (USD ≈ COP/4200)                                                                      23,399
+
+  NOTA: No incluye mano de obra, transporte, impuestos, imprevistos.
+  Añadir AIU (30–35%) y IVA (19%) sobre materiales y M.O.
+====================================================================================================
